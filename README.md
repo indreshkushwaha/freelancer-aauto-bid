@@ -42,6 +42,10 @@ CSV files are created automatically under `DATA_DIR` (default `../data` when run
 - `GET /api/events` — SSE stream of bid updates
 - `GET /health` — liveness
 
+## Reference HTML (selectors)
+
+Saved page sources live in [`html_page/`](html_page/). `bid_submit_page.html` drives bid form selectors in [`extension/content/freelancer-dom.js`](extension/content/freelancer-dom.js). Save a search-results page as `html_page/bidlists.html` to tighten listing card selectors (see [`html_page/README.md`](html_page/README.md)).
+
 ## Extension
 
 1. Open Chrome → **Extensions** → **Developer mode** → **Load unpacked**.

@@ -9,66 +9,36 @@ function wait(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-function selectCards() {
-  const sels = [
-    '[data-testid="job-card"]',
-    '.JobSearchCard',
-    '.JobCard',
-    'article[class*="Job"]',
-    'a[href*="/projects/"]',
-  ];
-  const seen = new Set();
-  const out = [];
-  for (const sel of sels) {
-    document.querySelectorAll(sel).forEach((el) => {
-      if (seen.has(el)) {
-        return;
-      }
-      seen.add(el);
-      const link =
-        el.tagName === 'A' && el.href?.includes('/projects/')
-          ? el
-          : el.querySelector('a[href*="/projects/"]');
-      if (!link || !link.href) {
-        return;
-      }
-      out.push({ root: el, link });
-    });
-  }
-  return out;
-}
-
-function parseBudget(text) {
-  if (!text) {
-    return { budgetMin: undefined, budgetMax: undefined };
-  }
-  const nums = text.match(/[\d,.]+/g);
-  if (!nums || nums.length === 0) {
-    return { budgetMin: undefined, budgetMax: undefined };
-  }
-  const parsed = nums.map((n) => parseFloat(n.replace(/,/g, ''))).filter((n) => !Number.isNaN(n));
-  if (parsed.length === 0) {
-    return { budgetMin: undefined, budgetMax: undefined };
-  }
-  if (parsed.length === 1) {
-    return { budgetMin: parsed[0], budgetMax: parsed[0] };
-  }
-  return { budgetMin: Math.min(...parsed), budgetMax: Math.max(...parsed) };
-}
-
+/**
+ * Build project rows using selectors derived from html_page/ reference exports.
+ * See freelancer-dom.js: collectSearchProjectCards + parseBudgetFromCardText.
+ */
 function scrapeProjects() {
-  const cards = selectCards();
+  const FA = window.FreelancerDOM;
+  if (!FA) {
+    console.error('[FA scraper] FreelancerDOM not loaded');
+    return [];
+  }
+  const cards = FA.collectSearchProjectCards();
   const projects = [];
   const urls = new Set();
   for (const { root, link } of cards) {
-    const url = link.href.split('?')[0];
+    const href = link.getAttribute('href') || link.href;
+    if (!FA.isProjectJobUrl(href)) {
+      continue;
+    }
+    const url = new URL(href, location.origin).href.split('?')[0];
     if (urls.has(url)) {
       continue;
     }
     urls.add(url);
-    const title = (link.textContent || '').trim() || url;
-    const budgetText = root.textContent || '';
-    const { budgetMin, budgetMax } = parseBudget(budgetText);
+    let title = (link.textContent || '').trim();
+    if (!title || title.length < 3) {
+      const heading = root.querySelector('h2, h3, [class*="heading"], [class*="Heading"]');
+      title = (heading && heading.textContent.trim()) || url;
+    }
+    const budgetText = (root.textContent || '').trim();
+    const { budgetMin, budgetMax } = FA.parseBudgetFromCardText(budgetText);
     projects.push({ url, title, budgetMin, budgetMax });
   }
   return projects;

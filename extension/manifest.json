@@ -22,7 +22,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.freelancer.in/search/projects*"],
-      "js": ["content/scraper.js"],
+      "js": ["content/freelancer-dom.js", "content/scraper.js"],
       "run_at": "document_idle"
     },
     {
@@ -30,7 +30,7 @@
         "https://www.freelancer.in/projects/*",
         "https://www.freelancer.in/project/*"
       ],
-      "js": ["content/bidder.js"],
+      "js": ["content/freelancer-dom.js", "content/bidder.js"],
       "run_at": "document_idle"
     }
   ]

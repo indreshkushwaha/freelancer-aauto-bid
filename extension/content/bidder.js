@@ -20,24 +20,20 @@ async function clearPending(tabId) {
 }
 
 function scrapeDescription() {
-  const sels = [
-    '[data-testid="project-description"]',
-    '.project-description',
-    '#description',
-    'div[class*="Description"]',
-    'main',
-  ];
-  for (const sel of sels) {
-    const el = document.querySelector(sel);
-    const t = (el?.innerText || '').trim();
-    if (t.length > 80) {
-      return t.slice(0, 8000);
-    }
+  const FA = window.FreelancerDOM;
+  const root = FA ? FA.findProjectDescriptionRoot() : document.querySelector('main');
+  const t = (root?.innerText || '').trim();
+  if (t.length > 80) {
+    return t.slice(0, 8000);
   }
   return (document.body?.innerText || '').trim().slice(0, 8000);
 }
 
 function scrapeBudgetMax() {
+  const FA = window.FreelancerDOM;
+  if (FA && typeof FA.scrapeBudgetMaxFromProjectPage === 'function') {
+    return FA.scrapeBudgetMaxFromProjectPage();
+  }
   const text = document.body?.innerText || '';
   const m = text.match(/[\d,.]+/g);
   if (!m || m.length === 0) {
@@ -48,16 +44,6 @@ function scrapeBudgetMax() {
     return 100;
   }
   return Math.max(...nums);
-}
-
-function findBidField(selectors) {
-  for (const sel of selectors) {
-    const el = document.querySelector(sel);
-    if (el) {
-      return el;
-    }
-  }
-  return null;
 }
 
 function showOverlay(draftText, bidAmount, onCancel, onCommit) {
@@ -127,41 +113,30 @@ async function postDraft(projectId, description, budgetMax) {
   return res.json();
 }
 
+/**
+ * Fill bid form using html_page/bid_submit_page.html structure:
+ * app-bid-form, #descriptionTextArea, #bidAmountInput, PlaceBidButton
+ */
 function trySubmitBid(draftText, bidAmount) {
-  const ta =
-    findBidField([
-      'textarea[name="description"]',
-      'textarea[formcontrolname="description"]',
-      'textarea[id*="description" i]',
-      'textarea[placeholder*="proposal" i]',
-      'textarea',
-    ]) || null;
-  const amount =
-    findBidField([
-      'input[name="bidAmount"]',
-      'input[formcontrolname="bidAmount"]',
-      'input[type="number"]',
-      'input[name*="amount" i]',
-    ]) || null;
+  const FA = window.FreelancerDOM;
+  if (!FA) {
+    console.error('[FA bidder] FreelancerDOM not loaded');
+    return;
+  }
+  const formRoot = FA.getBidFormRoot();
+  const ta = FA.findProposalTextarea(formRoot);
+  const amount = FA.findBidAmountInput(formRoot);
   if (ta) {
-    ta.value = draftText;
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
-    ta.dispatchEvent(new Event('change', { bubbles: true }));
+    FA.setNativeValue(ta, draftText);
   }
   if (amount) {
-    amount.value = String(bidAmount);
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    amount.dispatchEvent(new Event('change', { bubbles: true }));
+    FA.setNativeValue(amount, String(bidAmount));
   }
-  const btn =
-    findBidField([
-      'button[type="submit"]',
-      'button[class*="Bid" i]',
-      'button[class*="bid" i]',
-    ]) ||
-    [...document.querySelectorAll('button')].find((b) => /place bid|submit bid|bid now/i.test(b.textContent || ''));
+  const btn = FA.findPlaceBidButton(formRoot);
   if (btn) {
     btn.click();
+  } else {
+    console.warn('[FA bidder] Place Bid button not found');
   }
 }
 
