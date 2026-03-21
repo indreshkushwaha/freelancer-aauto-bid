@@ -55,6 +55,10 @@ function scheduleReload(ms) {
     console.error('[FA scraper] FreelancerDOM not loaded');
     return;
   }
+  if (!globalThis.FAExt) {
+    console.error('[FA scraper] FAExt not loaded');
+    return;
+  }
 
   try {
     await FA.whenDocumentReady();
@@ -82,7 +86,7 @@ function scheduleReload(ms) {
     const data = await res.json().catch(() => ({}));
     const newCount = typeof data.newCount === 'number' ? data.newCount : 0;
 
-    chrome.runtime.sendMessage({ type: 'SCRAPE_DONE', skill });
+    await FAExt.sendMessage({ type: 'SCRAPE_DONE', skill });
 
     if (newCount > 0) {
       setTimeout(() => window.location.reload(), 120000);

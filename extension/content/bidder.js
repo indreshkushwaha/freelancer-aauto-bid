@@ -1,22 +1,19 @@
 const API_BASE = 'http://localhost:3000';
 
-function getTabId() {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: 'WHOAMI' }, (r) => {
-      resolve(r?.tabId ?? null);
-    });
-  });
+async function getTabId() {
+  const r = await FAExt.sendMessage({ type: 'WHOAMI' });
+  return r?.tabId ?? null;
 }
 
 async function getPending(tabId) {
   const key = `pending_${tabId}`;
-  const data = await chrome.storage.session.get(key);
+  const data = await FAExt.storageSession.get(key);
   return data[key] || null;
 }
 
 async function clearPending(tabId) {
   const key = `pending_${tabId}`;
-  await chrome.storage.session.remove(key);
+  await FAExt.storageSession.remove(key);
 }
 
 function scrapeDescription() {
@@ -178,6 +175,10 @@ async function trySubmitBid(draftText, bidAmount) {
     console.error('[FA bidder] FreelancerDOM not loaded');
     return;
   }
+  if (!globalThis.FAExt) {
+    console.error('[FA bidder] FAExt not loaded');
+    return;
+  }
 
   try {
     try {
@@ -198,7 +199,7 @@ async function trySubmitBid(draftText, bidAmount) {
       async () => {
         await patchStatus(projectId, 'cancelled', 'User cancelled in overlay');
         await clearPending(tabId);
-        chrome.runtime.sendMessage({ type: 'BID_CANCELLED', tabId });
+        void FAExt.sendMessage({ type: 'BID_CANCELLED', tabId });
       },
       async () => {
         try {
@@ -208,7 +209,7 @@ async function trySubmitBid(draftText, bidAmount) {
           console.error('[FA bidder] submit', e);
         } finally {
           await clearPending(tabId);
-          chrome.runtime.sendMessage({ type: 'BID_DONE', tabId });
+          void FAExt.sendMessage({ type: 'BID_DONE', tabId });
         }
       },
     );
@@ -220,6 +221,6 @@ async function trySubmitBid(draftText, bidAmount) {
       /* ignore */
     }
     await clearPending(tabId);
-    chrome.runtime.sendMessage({ type: 'BID_ERROR', tabId, error: String(e) });
+    void FAExt.sendMessage({ type: 'BID_ERROR', tabId, error: String(e) });
   }
 })();

@@ -10,7 +10,7 @@
     "default_popup": "popup/popup.html",
     "default_title": "Freelancer Auto-Bidder"
   },
-  "permissions": ["tabs", "storage", "scripting"],
+  "permissions": ["tabs", "storage"],
   "host_permissions": [
     "https://www.freelancer.in/*",
     "http://localhost:3000/*",
@@ -19,10 +19,16 @@
   "background": {
     "service_worker": "background/service_worker.js"
   },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "freelancer-auto-bidder@local.agents",
+      "strict_min_version": "121.0"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["https://www.freelancer.in/search/projects*"],
-      "js": ["content/freelancer-dom.js", "content/scraper.js"],
+      "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/scraper.js"],
       "run_at": "document_idle"
     },
     {
@@ -30,7 +36,7 @@
         "https://www.freelancer.in/projects/*",
         "https://www.freelancer.in/project/*"
       ],
-      "js": ["content/freelancer-dom.js", "content/bidder.js"],
+      "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/bidder.js"],
       "run_at": "document_idle"
     }
   ]

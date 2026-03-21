@@ -1,3 +1,5 @@
+importScripts('../shared/ext-api.js');
+
 const API_BASE = 'http://localhost:3000';
 
 const draining = new Map();
@@ -10,7 +12,7 @@ function parseSkills(text) {
 }
 
 async function loadMaps() {
-  const data = await chrome.storage.session.get(['skillToTab', 'tabToSkill']);
+  const data = await FAExt.storageSession.get(['skillToTab', 'tabToSkill']);
   return {
     skillToTab: data.skillToTab || {},
     tabToSkill: data.tabToSkill || {},
@@ -18,7 +20,7 @@ async function loadMaps() {
 }
 
 async function saveMaps(skillToTab, tabToSkill) {
-  await chrome.storage.session.set({ skillToTab, tabToSkill });
+  await FAExt.storageSession.set({ skillToTab, tabToSkill });
 }
 
 function pendingKey(tabId) {
@@ -38,7 +40,7 @@ function waitForTabLoadComplete(tabId, timeoutMs = 90000) {
         return;
       }
       settled = true;
-      chrome.tabs.onUpdated.removeListener(onUpdated);
+      FAExt.tabs.onUpdated.removeListener(onUpdated);
       clearTimeout(timer);
       resolve();
     };
@@ -48,7 +50,7 @@ function waitForTabLoadComplete(tabId, timeoutMs = 90000) {
       }
     };
     const timer = setTimeout(done, timeoutMs);
-    chrome.tabs.onUpdated.addListener(onUpdated);
+    FAExt.tabs.onUpdated.addListener(onUpdated);
   });
 }
 
@@ -68,14 +70,14 @@ async function drainLoop(tabId, skill) {
       }, 15000);
       return;
     }
-    await chrome.storage.session.set({
+    await FAExt.storageSession.set({
       [pendingKey(tabId)]: {
         projectId: data.id,
         bidId: data.bidId,
         skill: data.skill || skill,
       },
     });
-    await chrome.tabs.update(tabId, { url: data.url, active: true });
+    await FAExt.tabs.update(tabId, { url: data.url, active: true });
     await waitForTabLoadComplete(tabId, 90000);
     await sleep(800);
   } catch (e) {
@@ -89,7 +91,7 @@ async function drainLoop(tabId, skill) {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+FAExt.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'WHOAMI') {
     sendResponse({ tabId: sender.tab?.id ?? null });
     return true;
@@ -101,7 +103,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const tabToSkill = {};
       for (const skill of skills) {
         const searchUrl = `https://www.freelancer.in/search/projects?projectLanguages=en&q=${encodeURIComponent(skill)}`;
-        const tab = await chrome.tabs.create({ url: searchUrl, active: false });
+        const tab = await FAExt.tabs.create({ url: searchUrl, active: false });
         skillToTab[skill] = tab.id;
         tabToSkill[String(tab.id)] = skill;
       }
@@ -126,10 +128,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const tabId = msg.tabId;
       const { tabToSkill } = await loadMaps();
       const skill = tabToSkill[String(tabId)];
-      await chrome.storage.session.remove(pendingKey(tabId));
+      await FAExt.storageSession.remove(pendingKey(tabId));
       if (skill != null) {
         const searchUrl = `https://www.freelancer.in/search/projects?projectLanguages=en&q=${encodeURIComponent(skill)}`;
-        await chrome.tabs.update(tabId, { url: searchUrl });
+        await FAExt.tabs.update(tabId, { url: searchUrl });
         await waitForTabLoadComplete(tabId, 90000);
         await sleep(600);
       }
@@ -142,7 +144,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const tabId = msg.tabId;
       const { tabToSkill } = await loadMaps();
       const skill = tabToSkill[String(tabId)];
-      await chrome.storage.session.remove(pendingKey(tabId));
+      await FAExt.storageSession.remove(pendingKey(tabId));
       if (skill != null) {
         drainLoop(tabId, skill);
       }

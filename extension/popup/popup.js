@@ -90,18 +90,21 @@ function closeModal() {
 modalClose.addEventListener('click', closeModal);
 modal.querySelector('.modal-backdrop').addEventListener('click', closeModal);
 
-startBtn.addEventListener('click', () => {
+startBtn.addEventListener('click', async () => {
   startStatus.textContent = '';
-  chrome.runtime.sendMessage(
-    { type: 'START', skillsText: skillsEl.value },
-    (resp) => {
-      if (chrome.runtime.lastError) {
-        startStatus.textContent = chrome.runtime.lastError.message;
-        return;
-      }
-      startStatus.textContent = `Opened ${resp?.count ?? 0} tab(s).`;
-    },
-  );
+  if (!globalThis.FAExt) {
+    startStatus.textContent = 'FAExt not loaded';
+    return;
+  }
+  try {
+    const resp = await FAExt.sendMessage({
+      type: 'START',
+      skillsText: skillsEl.value,
+    });
+    startStatus.textContent = `Opened ${resp?.count ?? 0} tab(s).`;
+  } catch (e) {
+    startStatus.textContent = String(e?.message || e);
+  }
 });
 
 setInterval(refreshBids, 3000);
