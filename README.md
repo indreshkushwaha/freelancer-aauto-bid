@@ -1,11 +1,11 @@
 # Freelancer Auto-Bidder
 
-Chrome extension (MV3) + NestJS backend that opens one **Freelancer.in** search tab per skill, enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
+Browser extension (Manifest **V2** background; works in **Firefox** and **Chrome** unpacked) + NestJS backend that opens one **Freelancer.in** search tab per skill, enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
 
 ## Prerequisites
 
 - Node.js 20+
-- Chrome or Chromium
+- Chrome, Chromium, Firefox, or another WebExtensions browser
 - [Ollama](https://ollama.com/) running locally with your chosen models pulled
 
 ## Backend
@@ -48,28 +48,28 @@ Saved page sources live in [`html_page/`](html_page/). `bid_submit_page.html` dr
 
 ## Extension
 
+The default **`extension/manifest.json`** is **Manifest V2** with **`background.scripts`** (no service worker), so **Firefox** and **Chrome** can both load the same folder/file.
+
 ### Chromium (Chrome, Edge, Brave, …)
 
-1. Open **Extensions** → **Developer mode** → **Load unpacked**.
-2. Select the `extension/` folder in this repo.
+1. **Extensions** → **Developer mode** → **Load unpacked** → select the **`extension/`** folder (uses `manifest.json`).
 
 ### Firefox
 
-Many Firefox builds **do not enable MV3 `background.service_worker`** for temporary add-ons. Use the **Manifest V2** file instead:
+1. Open **`about:debugging`** → **This Firefox** → **Load Temporary Add-on…**
+2. Pick **`extension/manifest.json`** (same file as Chrome — it is MV2, not MV3).
 
-1. Open `about:debugging` → **This Firefox** → **Load Temporary Add-on…**
-2. Choose **`extension/manifest.firefox.json`** (not `manifest.json`).
-
-That manifest uses classic **`background.scripts`** (`shared/ext-api.js` then `background/service_worker.js`) with a **persistent** background page, which Firefox accepts.
-
-**Chromium** keeps using **`extension/manifest.json`** (MV3 service worker).
+Optional: if you specifically want a **Manifest V3 service worker** on Chromium only, load **`extension/manifest.chrome-mv3.json`** via **Load unpacked** by selecting that file when Chrome asks for the manifest (or point Chrome at a copy of the folder with that file renamed to `manifest.json`).
 
 `shared/ext-api.js` uses the **`browser`** API when present (Firefox) and falls back to **`chrome`**. If `storage.session` is missing (Firefox &lt; 138), tab/session data uses **`storage.local`** instead.
 
-After code changes, **reload** the add-on in each browser.
-3. Ensure the backend is running on `http://localhost:3000` (the extension uses this URL; change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
-4. Log in to **freelancer.in** in the browser.
-5. Click the extension icon, enter skills (comma or newline), **Start**.
+**Setup**
+
+1. Ensure the backend is running on `http://localhost:3000` (change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
+2. Log in to **freelancer.in** in the browser.
+3. Open the extension popup, enter skills (comma or newline), **Start**.
+
+After code changes, **reload** the add-on.
 
 ### Behaviour
 
