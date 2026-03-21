@@ -6,6 +6,10 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
+    <p class="fa-banner fa-banner--popup">
+      Toolbar popups <strong>close when you click outside</strong>. For a window that stays open, use
+      <strong>Open control panel tab</strong> below or it opens automatically after Start.
+    </p>
     <h1>Freelancer Auto-Bidder</h1>
     <p class="hint">
       Enter skills (comma or newline). Ensure the Nest backend and Ollama are running on
@@ -16,6 +20,10 @@
     <div class="row">
       <button id="start" type="button">Start (open tabs)</button>
       <span id="startStatus" class="status"></span>
+    </div>
+    <div class="row">
+      <button id="openDashboard" type="button">Open control panel tab</button>
+      <label class="inline-check"><input type="checkbox" id="autoDashboard" checked /> Open panel tab after Start</label>
     </div>
     <h2>Bids</h2>
     <div class="table-wrap">

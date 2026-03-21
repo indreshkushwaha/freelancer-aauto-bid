@@ -97,6 +97,32 @@ async function drainLoop(tabId, skill) {
   }
 }
 
+/**
+ * SCRAPE_DONE can arrive before START finishes persisting skillToTab (race). Retry briefly.
+ */
+async function handleScrapeDone(skill, attempt = 0) {
+  const s = String(skill || '').trim();
+  if (!s) {
+    return;
+  }
+  const { skillToTab } = await loadMaps();
+  const tabId = skillToTab[s];
+  if (tabId != null) {
+    void drainLoop(tabId, s);
+    return;
+  }
+  if (attempt < 30) {
+    setTimeout(() => void handleScrapeDone(s, attempt + 1), 400);
+  } else {
+    console.error(
+      '[FA] SCRAPE_DONE: no tab for skill after retries:',
+      s,
+      'mapped:',
+      Object.keys(skillToTab),
+    );
+  }
+}
+
 FAExt.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'WHOAMI') {
     sendResponse({ tabId: sender.tab?.id ?? null });
@@ -105,27 +131,45 @@ FAExt.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'START') {
     const skills = parseSkills(msg.skillsText || '');
     (async () => {
-      const skillToTab = {};
-      const tabToSkill = {};
-      for (const skill of skills) {
-        const searchUrl = `https://www.freelancer.in/search/projects?projectLanguages=en&q=${encodeURIComponent(skill)}`;
-        const tab = await FAExt.tabs.create({ url: searchUrl, active: false });
-        skillToTab[skill] = tab.id;
-        tabToSkill[String(tab.id)] = skill;
+      try {
+        const prev = await loadMaps();
+        const skillToTab = { ...(prev.skillToTab || {}) };
+        const tabToSkill = { ...(prev.tabToSkill || {}) };
+        for (const skill of skills) {
+          const s = skill.trim();
+          if (!s) {
+            continue;
+          }
+          const searchUrl = `https://www.freelancer.in/search/projects?projectLanguages=en&q=${encodeURIComponent(s)}`;
+          const tab = await FAExt.tabs.create({ url: searchUrl, active: false });
+          skillToTab[s] = tab.id;
+          tabToSkill[String(tab.id)] = s;
+        }
+        await saveMaps(skillToTab, tabToSkill);
+        /* Let storage commit before any scraper posts SCRAPE_DONE */
+        await sleep(600);
+        sendResponse({ ok: true, count: skills.length });
+      } catch (e) {
+        console.error('[FA] START', e);
+        sendResponse({ ok: false, error: String(e) });
       }
-      await saveMaps(skillToTab, tabToSkill);
     })();
-    sendResponse({ ok: true, count: skills.length });
+    return true;
+  }
+  if (msg?.type === 'OPEN_DASHBOARD') {
+    (async () => {
+      try {
+        const url = FAExt.runtime.getURL('dashboard/dashboard.html');
+        await FAExt.tabs.create({ url, active: true });
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e) });
+      }
+    })();
     return true;
   }
   if (msg?.type === 'SCRAPE_DONE' && msg.skill) {
-    (async () => {
-      const { skillToTab } = await loadMaps();
-      const tabId = skillToTab[msg.skill];
-      if (tabId != null) {
-        drainLoop(tabId, msg.skill);
-      }
-    })();
+    void handleScrapeDone(msg.skill);
     sendResponse({ ok: true });
     return true;
   }

@@ -8,6 +8,32 @@ body {
   font-family: system-ui, sans-serif;
   font-size: 13px;
 }
+body.fa-dashboard {
+  width: auto;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+.fa-banner {
+  background: #e7f1ff;
+  border: 1px solid #b6d4fe;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #084298;
+  margin: 0 0 12px;
+}
+.fa-banner--popup {
+  margin-bottom: 10px;
+}
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: normal;
+  cursor: pointer;
+}
 h1 {
   font-size: 16px;
   margin: 0 0 8px;

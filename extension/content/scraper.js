@@ -86,7 +86,7 @@ function scheduleReload(ms) {
     const data = await res.json().catch(() => ({}));
     const newCount = typeof data.newCount === 'number' ? data.newCount : 0;
 
-    await FAExt.sendMessage({ type: 'SCRAPE_DONE', skill });
+    await FAExt.sendMessage({ type: 'SCRAPE_DONE', skill: String(skill).trim() });
 
     if (newCount > 0) {
       setTimeout(() => window.location.reload(), 120000);

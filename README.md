@@ -69,6 +69,10 @@ Optional: if you specifically want a **Manifest V3 service worker** on Chromium 
 2. Log in to **freelancer.in** in the browser.
 3. Open the extension popup, enter skills (comma or newline), **Start**.
 
+**Popup vs control panel:** The toolbar popup **always closes** when you click outside (browser behavior). Use **`dashboard/dashboard.html`** via **Open control panel tab** — it opens a **normal tab** that stays open, shows the same controls + bid table, and keeps working while you use Freelancer tabs. After **Start**, a control panel tab opens by default (uncheck *Open panel tab after Start* to skip).
+
+**Tabs not bidding:** A race where the scraper ran before skill→tab mappings were saved is fixed: **Start** now waits for storage, and **SCRAPE_DONE** retries mapping lookup. **Start** also **merges** new skills into existing maps so you can add tabs without wiping session.
+
 After code changes, **reload** the add-on.
 
 ### Behaviour

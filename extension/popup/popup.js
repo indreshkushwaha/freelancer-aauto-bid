@@ -3,6 +3,8 @@ const API_BASE = 'http://localhost:3000';
 const skillsEl = document.getElementById('skills');
 const startBtn = document.getElementById('start');
 const startStatus = document.getElementById('startStatus');
+const openDashboardBtn = document.getElementById('openDashboard');
+const autoDashboardEl = document.getElementById('autoDashboard');
 const tbody = document.querySelector('#bids tbody');
 const modal = document.getElementById('modal');
 const modalClose = document.getElementById('modalClose');
@@ -90,6 +92,24 @@ function closeModal() {
 modalClose.addEventListener('click', closeModal);
 modal.querySelector('.modal-backdrop').addEventListener('click', closeModal);
 
+async function openControlPanelTab() {
+  if (!globalThis.FAExt) {
+    return;
+  }
+  await FAExt.sendMessage({ type: 'OPEN_DASHBOARD' });
+}
+
+if (openDashboardBtn) {
+  openDashboardBtn.addEventListener('click', async () => {
+    try {
+      await openControlPanelTab();
+      startStatus.textContent = 'Control panel tab opened.';
+    } catch (e) {
+      startStatus.textContent = String(e?.message || e);
+    }
+  });
+}
+
 startBtn.addEventListener('click', async () => {
   startStatus.textContent = '';
   if (!globalThis.FAExt) {
@@ -101,7 +121,15 @@ startBtn.addEventListener('click', async () => {
       type: 'START',
       skillsText: skillsEl.value,
     });
-    startStatus.textContent = `Opened ${resp?.count ?? 0} tab(s).`;
+    if (resp && resp.ok === false) {
+      startStatus.textContent = resp.error || 'Start failed';
+      return;
+    }
+    startStatus.textContent = `Opened ${resp?.count ?? 0} tab(s). Maps saved — scrapers can route.`;
+    const auto = !autoDashboardEl || autoDashboardEl.checked;
+    if (auto) {
+      await openControlPanelTab();
+    }
   } catch (e) {
     startStatus.textContent = String(e?.message || e);
   }
