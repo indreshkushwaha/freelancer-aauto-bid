@@ -1,4 +1,10 @@
-importScripts('../shared/ext-api.js');
+/* Chrome MV3 service worker: load shim here. Firefox MV2 loads shared/ext-api.js via manifest background.scripts first. */
+if (typeof importScripts === 'function') {
+  importScripts('../shared/ext-api.js');
+}
+if (typeof globalThis.FAExt === 'undefined') {
+  throw new Error('FAExt missing: ensure shared/ext-api.js is loaded (Chrome: importScripts; Firefox: manifest background.scripts)');
+}
 
 const API_BASE = 'http://localhost:3000';
 

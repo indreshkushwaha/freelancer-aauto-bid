@@ -19,12 +19,6 @@
   "background": {
     "service_worker": "background/service_worker.js"
   },
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "freelancer-auto-bidder@local.agents",
-      "strict_min_version": "121.0"
-    }
-  },
   "content_scripts": [
     {
       "matches": ["https://www.freelancer.in/search/projects*"],

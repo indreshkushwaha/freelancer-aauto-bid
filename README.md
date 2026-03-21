@@ -53,15 +53,20 @@ Saved page sources live in [`html_page/`](html_page/). `bid_submit_page.html` dr
 1. Open **Extensions** → **Developer mode** → **Load unpacked**.
 2. Select the `extension/` folder in this repo.
 
-### Firefox (121+)
+### Firefox
+
+Many Firefox builds **do not enable MV3 `background.service_worker`** for temporary add-ons. Use the **Manifest V2** file instead:
 
 1. Open `about:debugging` → **This Firefox** → **Load Temporary Add-on…**
-2. Choose `extension/manifest.json` inside this repo.
+2. Choose **`extension/manifest.firefox.json`** (not `manifest.json`).
 
-The same `manifest.json` is used for both browsers (`browser_specific_settings.gecko` is ignored by Chromium).  
+That manifest uses classic **`background.scripts`** (`shared/ext-api.js` then `background/service_worker.js`) with a **persistent** background page, which Firefox accepts.
+
+**Chromium** keeps using **`extension/manifest.json`** (MV3 service worker).
+
 `shared/ext-api.js` uses the **`browser`** API when present (Firefox) and falls back to **`chrome`**. If `storage.session` is missing (Firefox &lt; 138), tab/session data uses **`storage.local`** instead.
 
-After code changes, **reload** the add-on in both browsers.
+After code changes, **reload** the add-on in each browser.
 3. Ensure the backend is running on `http://localhost:3000` (the extension uses this URL; change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
 4. Log in to **freelancer.in** in the browser.
 5. Click the extension icon, enter skills (comma or newline), **Start**.
