@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -20,7 +20,6 @@ async function bootstrap() {
     process.env.BACKEND_PORT ?? process.env.PORT ?? 3000,
   );
   await app.listen(port);
-  // eslint-disable-next-line no-console
-  console.log(`Listening on http://127.0.0.1:${port}`);
+  Logger.log(`Listening on http://127.0.0.1:${port}`, 'Bootstrap');
 }
 bootstrap();
