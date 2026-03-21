@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Freelancer Auto-Bidder",
+  "version": "0.1.0",
+  "description": "Queue projects per skill tab, draft bids via local Ollama, and submit with undo.",
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Freelancer Auto-Bidder"
+  },
+  "permissions": ["tabs", "storage", "scripting"],
+  "host_permissions": [
+    "https://www.freelancer.in/*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*"
+  ],
+  "background": {
+    "service_worker": "background/service_worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.freelancer.in/search/projects*"],
+      "js": ["content/scraper.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.freelancer.in/projects/*",
+        "https://www.freelancer.in/project/*"
+      ],
+      "js": ["content/bidder.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

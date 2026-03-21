@@ -1,0 +1,146 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 640px;
+  margin: 0;
+  padding: 12px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+h1 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+h2 {
+  font-size: 14px;
+  margin: 16px 0 8px;
+}
+.hint {
+  color: #555;
+  font-size: 12px;
+}
+label {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+}
+textarea {
+  width: 100%;
+  margin-top: 4px;
+  font-family: inherit;
+}
+.row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status {
+  font-size: 12px;
+  color: #333;
+}
+.table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  border-bottom: 1px solid #eee;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: #f7f7f7;
+  position: sticky;
+  top: 0;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-queued {
+  background: #e0e0e0;
+  color: #333;
+}
+.badge-scraping {
+  background: #fff3cd;
+  color: #856404;
+}
+.badge-draft_written,
+.badge-pending_submit {
+  background: #cfe2ff;
+  color: #084298;
+}
+.badge-submitted {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+.badge-cancelled {
+  background: #f8d7da;
+  color: #842029;
+}
+.draft-cell {
+  cursor: pointer;
+  color: #0d6efd;
+  text-decoration: underline;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.modal.hidden {
+  display: none;
+}
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+.modal-body {
+  position: relative;
+  margin: 24px auto;
+  max-width: 520px;
+  max-height: 80vh;
+  overflow: auto;
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+.modal-close {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+#modalDraft {
+  white-space: pre-wrap;
+  background: #f6f6f6;
+  padding: 10px;
+  border-radius: 6px;
+  max-height: 200px;
+  overflow: auto;
+}
+#modalTimeline {
+  padding-left: 18px;
+  font-size: 12px;
+}

@@ -1,0 +1,70 @@
+# Freelancer Auto-Bidder
+
+Chrome extension (MV3) + NestJS backend that opens one **Freelancer.in** search tab per skill, enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
+
+## Prerequisites
+
+- Node.js 20+
+- Chrome or Chromium
+- [Ollama](https://ollama.com/) running locally with your chosen models pulled
+
+## Backend
+
+```bash
+cd backend
+cp .env.example .env   # optional; defaults work if Ollama is on localhost:11434
+npm install
+npm run start:dev
+```
+
+Server listens on `http://127.0.0.1:3000` (override with `BACKEND_PORT`).
+
+CSV files are created automatically under `DATA_DIR` (default `../data` when running from `backend/`).
+
+### Environment
+
+| Variable | Description |
+|----------|-------------|
+| `OLLAMA_BASE_URL` | Ollama HTTP API (default `http://localhost:11434`) |
+| `OLLAMA_MODEL` | Primary model name |
+| `OLLAMA_FALLBACK_MODELS` | Comma-separated fallbacks if primary fails or returns 429 |
+| `BACKEND_PORT` | HTTP port (default `3000`) |
+| `DATA_DIR` | Directory for `projects.csv`, `bids.csv`, `bid_logs.csv` |
+
+### API (summary)
+
+- `POST /api/queue/ingest` — `{ skill, projects: [{ url, title, budgetMin?, budgetMax? }] }` → `{ newCount }`
+- `GET /api/queue/:skill/next` — next queued project or `{ empty: true }`
+- `POST /api/bids/project/:projectId/draft` — `{ description, budgetMax }` → `{ draftText, bidAmount, bidId }`
+- `PATCH /api/bids/project/:projectId/status` — `{ stage, message? }` (validated transitions)
+- `GET /api/bids` — list (optional `?skill=&stage=`)
+- `GET /api/bids/detail/:bidId` — bid + project + timeline
+- `GET /api/events` — SSE stream of bid updates
+- `GET /health` — liveness
+
+## Extension
+
+1. Open Chrome → **Extensions** → **Developer mode** → **Load unpacked**.
+2. Select the `extension/` folder in this repo.
+3. Ensure the backend is running on `http://localhost:3000` (the extension uses this URL; change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
+4. Log in to **freelancer.in** in the browser.
+5. Click the extension icon, enter skills (comma or newline), **Start**.
+
+### Behaviour
+
+- Each skill opens `https://www.freelancer.in/search/projects?projectLanguages=en&q=<skill>`.
+- The scraper posts visible project cards to the backend. If the page is empty or everything is duplicate, it reloads after ~30s. After new items are ingested, it also reloads after ~2 minutes to pick up fresh listings.
+- The background worker pulls `GET /api/queue/:skill/next` and navigates the tab to the project URL.
+- The bidder content script calls Ollama via the backend for a draft, shows the 10s undo UI, then attempts to fill and submit the bid form (selectors may need tuning if the site markup changes).
+
+## Tests
+
+```bash
+cd backend
+npm test
+npm run build
+```
+
+## Disclaimer
+
+Automated bidding may violate Freelancer.in terms of service. Use at your own risk for testing or with explicit permission.

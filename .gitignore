@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.env
+*.log
+data/*.csv
+!data/.gitkeep
+backend/.env

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Freelancer Auto-Bidder</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Freelancer Auto-Bidder</h1>
+    <p class="hint">
+      Enter skills (comma or newline). Ensure the Nest backend and Ollama are running on
+      <code>localhost:3000</code> / <code>11434</code>.
+    </p>
+    <label for="skills">Skills</label>
+    <textarea id="skills" rows="5" placeholder="React&#10;Python&#10;SEO"></textarea>
+    <div class="row">
+      <button id="start" type="button">Start (open tabs)</button>
+      <span id="startStatus" class="status"></span>
+    </div>
+    <h2>Bids</h2>
+    <div class="table-wrap">
+      <table id="bids">
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th>Project</th>
+            <th>Stage</th>
+            <th>Amount</th>
+            <th>Draft</th>
+            <th>Updated</th>
+            <th>Link</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="modal" class="modal hidden" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="modal-body">
+        <button type="button" class="modal-close" id="modalClose">&times;</button>
+        <h3 id="modalTitle">Bid detail</h3>
+        <pre id="modalDraft"></pre>
+        <h4>Timeline</h4>
+        <ul id="modalTimeline"></ul>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
