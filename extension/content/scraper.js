@@ -5,10 +5,6 @@ function getSkillFromUrl() {
   return decodeURIComponent(q.trim());
 }
 
-function wait(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
  * Build project rows using selectors derived from html_page/ reference exports.
  * See freelancer-dom.js: collectSearchProjectCards + parseBudgetFromCardText.
@@ -54,7 +50,22 @@ function scheduleReload(ms) {
     return;
   }
 
-  await wait(2500);
+  const FA = window.FreelancerDOM;
+  if (!FA) {
+    console.error('[FA scraper] FreelancerDOM not loaded');
+    return;
+  }
+
+  try {
+    await FA.whenDocumentReady();
+    const state = await FA.waitForSearchListingsReady(90000);
+    if (state === 'timeout') {
+      console.warn('[FA scraper] listings wait timed out; scraping anyway');
+    }
+  } catch (e) {
+    console.warn('[FA scraper] wait for page', e);
+  }
+
   const projects = scrapeProjects();
 
   if (projects.length === 0) {

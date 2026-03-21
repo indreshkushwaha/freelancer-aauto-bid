@@ -57,9 +57,9 @@ Saved page sources live in [`html_page/`](html_page/). `bid_submit_page.html` dr
 ### Behaviour
 
 - Each skill opens `https://www.freelancer.in/search/projects?projectLanguages=en&q=<skill>`.
-- The scraper posts visible project cards to the backend. If the page is empty or everything is duplicate, it reloads after ~30s. After new items are ingested, it also reloads after ~2 minutes to pick up fresh listings.
-- The background worker pulls `GET /api/queue/:skill/next` and navigates the tab to the project URL.
-- The bidder content script calls Ollama via the backend for a draft, shows the 10s undo UI, then attempts to fill and submit the bid form (selectors may need tuning if the site markup changes).
+- The scraper **awaits** `document` load, then polls until `app-root` and listing cards (or empty-state text) appear — up to ~90s — before ingesting. If the page is empty or everything is duplicate, it reloads after ~30s. After new items are ingested, it also reloads after ~2 minutes to pick up fresh listings.
+- The background worker pulls `GET /api/queue/:skill/next`, navigates the tab, **waits for `tabs.onUpdated` `complete`**, then adds a short delay before the bidder runs.
+- The bidder **awaits** project description text, then after the countdown **awaits** `app-bid-form` + visible proposal textarea, fills with pauses, waits for **Place Bid**, scrolls into view, then clicks (selectors may need tuning if the site markup changes).
 
 ## Tests
 

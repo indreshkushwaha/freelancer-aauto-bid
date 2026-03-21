@@ -25,6 +25,33 @@ function pendingKey(tabId) {
   return `pending_${tabId}`;
 }
 
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/** Wait until tab reports status complete after navigation (avoids racing the bidder script). */
+function waitForTabLoadComplete(tabId, timeoutMs = 90000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      clearTimeout(timer);
+      resolve();
+    };
+    const onUpdated = (id, info) => {
+      if (id === tabId && info.status === 'complete') {
+        done();
+      }
+    };
+    const timer = setTimeout(done, timeoutMs);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+  });
+}
+
 async function drainLoop(tabId, skill) {
   if (draining.get(tabId)) {
     return;
@@ -49,6 +76,8 @@ async function drainLoop(tabId, skill) {
       },
     });
     await chrome.tabs.update(tabId, { url: data.url, active: true });
+    await waitForTabLoadComplete(tabId, 90000);
+    await sleep(800);
   } catch (e) {
     console.error('[FA] drainLoop', e);
     setTimeout(() => {
@@ -101,6 +130,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (skill != null) {
         const searchUrl = `https://www.freelancer.in/search/projects?projectLanguages=en&q=${encodeURIComponent(skill)}`;
         await chrome.tabs.update(tabId, { url: searchUrl });
+        await waitForTabLoadComplete(tabId, 90000);
+        await sleep(600);
       }
     })();
     sendResponse({ ok: true });

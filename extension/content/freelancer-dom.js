@@ -232,5 +232,172 @@
     return { budgetMin: Math.min(...parsed), budgetMax: Math.max(...parsed) };
   };
 
+  // --- Async: wait for load / SPA hydration (avoid racing Angular) ---
+
+  FA.wait = function (ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  };
+
+  /** Resolve after DOMContentLoaded + window load (if still in progress). */
+  FA.whenDocumentReady = async function () {
+    if (document.readyState === 'loading') {
+      await new Promise(function (resolve) {
+        document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      });
+    }
+    if (document.readyState !== 'complete') {
+      await new Promise(function (resolve) {
+        window.addEventListener('load', resolve, { once: true });
+      });
+    }
+  };
+
+  /**
+   * Poll until predicate returns a truthy value, then return that value.
+   * @throws if timeoutMs elapses
+   */
+  FA.waitForCondition = async function (predicate, opts) {
+    const timeoutMs = opts && opts.timeoutMs != null ? opts.timeoutMs : 60000;
+    const intervalMs = opts && opts.intervalMs != null ? opts.intervalMs : 250;
+    const start = Date.now();
+    let lastErr;
+    while (Date.now() - start < timeoutMs) {
+      try {
+        const result = await Promise.resolve(predicate());
+        if (result) {
+          return result;
+        }
+      } catch (e) {
+        lastErr = e;
+      }
+      await FA.wait(intervalMs);
+    }
+    const msg = (opts && opts.timeoutMessage) || 'waitForCondition timeout';
+    throw new Error(lastErr ? msg + ': ' + lastErr.message : msg);
+  };
+
+  FA.waitForSelector = async function (selector, root, opts) {
+    const r = root || document;
+    return FA.waitForCondition(() => r.querySelector(selector), opts || {});
+  };
+
+  FA.isElementVisible = function (el) {
+    if (!el || !el.isConnected) {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+      return false;
+    }
+    return rect.width > 0 && rect.height > 0;
+  };
+
+  /**
+   * Search results: app shell + cards or empty-state copy, or timeout.
+   * @returns {'has-cards'|'empty-state'|'timeout'}
+   */
+  FA.waitForSearchListingsReady = async function (timeoutMs) {
+    const limit = timeoutMs != null ? timeoutMs : 90000;
+    await FA.whenDocumentReady();
+    try {
+      await FA.waitForSelector('app-root', document, {
+        timeoutMs: 25000,
+        intervalMs: 200,
+        timeoutMessage: 'app-root not found (search page)',
+      });
+    } catch (_) {
+      /* continue; page may still render */
+    }
+    await FA.wait(500);
+    const deadline = Date.now() + limit;
+    while (Date.now() < deadline) {
+      const cards = FA.collectSearchProjectCards();
+      if (cards.length > 0) {
+        await FA.wait(400);
+        return 'has-cards';
+      }
+      const snippet = document.body ? document.body.innerText.slice(0, 8000) : '';
+      if (/no projects matching|no results found|0\s+projects|no matching projects|did not find any projects/i.test(snippet)) {
+        return 'empty-state';
+      }
+      await FA.wait(400);
+    }
+    return 'timeout';
+  };
+
+  /** Project view: enough description text for drafting. */
+  FA.waitForProjectDetailsReady = async function (timeoutMs) {
+    const limit = timeoutMs != null ? timeoutMs : 90000;
+    await FA.whenDocumentReady();
+    try {
+      await FA.waitForSelector('app-root', document, {
+        timeoutMs: 25000,
+        intervalMs: 200,
+        timeoutMessage: 'app-root not found (project page)',
+      });
+    } catch (_) {}
+    await FA.wait(500);
+    await FA.waitForCondition(
+      () => {
+        const root = FA.findProjectDescriptionRoot();
+        const t = root ? root.innerText.trim() : '';
+        return t.length >= 120;
+      },
+      {
+        timeoutMs: limit,
+        intervalMs: 350,
+        timeoutMessage: 'Project description did not load in time',
+      },
+    );
+    await FA.wait(400);
+  };
+
+  /** Bid block: form mounted + proposal textarea visible. */
+  FA.waitForBidFormReady = async function (timeoutMs) {
+    const limit = timeoutMs != null ? timeoutMs : 90000;
+    await FA.whenDocumentReady();
+    try {
+      await FA.waitForSelector('app-root', document, { timeoutMs: 20000, intervalMs: 200 });
+    } catch (_) {}
+    await FA.wait(400);
+    await FA.waitForCondition(
+      () => {
+        const form = document.querySelector('app-bid-form');
+        if (!form) {
+          return false;
+        }
+        const ta = FA.findProposalTextarea(form);
+        return !!(ta && ta.isConnected && FA.isElementVisible(ta));
+      },
+      {
+        timeoutMs: limit,
+        intervalMs: 350,
+        timeoutMessage: 'Bid form (proposal textarea) not ready',
+      },
+    );
+    await FA.wait(450);
+  };
+
+  /** Place Bid control in DOM; scroll into view before click. */
+  FA.waitForPlaceBidButtonReady = async function (timeoutMs) {
+    const limit = timeoutMs != null ? timeoutMs : 25000;
+    const form = FA.getBidFormRoot();
+    const btn = await FA.waitForCondition(
+      () => {
+        const b = FA.findPlaceBidButton(form);
+        return b && b.isConnected ? b : false;
+      },
+      { timeoutMs: limit, intervalMs: 200, timeoutMessage: 'Place Bid button not found' },
+    );
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await FA.wait(350);
+    }
+    return btn;
+  };
+
   window.FreelancerDOM = FA;
 })();

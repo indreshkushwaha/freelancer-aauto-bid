@@ -114,30 +114,52 @@ async function postDraft(projectId, description, budgetMax) {
 }
 
 /**
- * Fill bid form using html_page/bid_submit_page.html structure:
- * app-bid-form, #descriptionTextArea, #bidAmountInput, PlaceBidButton
+ * Wait for bid form, fill fields with delays, then wait for Place Bid and click.
  */
-function trySubmitBid(draftText, bidAmount) {
+async function trySubmitBid(draftText, bidAmount) {
   const FA = window.FreelancerDOM;
   if (!FA) {
-    console.error('[FA bidder] FreelancerDOM not loaded');
-    return;
+    throw new Error('FreelancerDOM not loaded');
   }
+
+  await FA.waitForBidFormReady(90000);
+
   const formRoot = FA.getBidFormRoot();
   const ta = FA.findProposalTextarea(formRoot);
   const amount = FA.findBidAmountInput(formRoot);
+
+  if (ta && typeof ta.scrollIntoView === 'function') {
+    ta.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await FA.wait(300);
+  }
+
   if (ta) {
     FA.setNativeValue(ta, draftText);
+    await FA.wait(250);
   }
+
   if (amount) {
+    if (typeof amount.scrollIntoView === 'function') {
+      amount.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await FA.wait(200);
+    }
     FA.setNativeValue(amount, String(bidAmount));
+    await FA.wait(300);
   }
+
+  await FA.waitForPlaceBidButtonReady(35000);
   const btn = FA.findPlaceBidButton(formRoot);
-  if (btn) {
-    btn.click();
-  } else {
-    console.warn('[FA bidder] Place Bid button not found');
+  if (!btn) {
+    console.warn('[FA bidder] Place Bid button not found after wait');
+    return;
   }
+  if (typeof btn.scrollIntoView === 'function') {
+    btn.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await FA.wait(250);
+  }
+  await FA.wait(200);
+  btn.click();
+  await FA.wait(500);
 }
 
 (async function main() {
@@ -151,7 +173,19 @@ function trySubmitBid(draftText, bidAmount) {
   }
   const projectId = pending.projectId;
 
+  const FA = window.FreelancerDOM;
+  if (!FA) {
+    console.error('[FA bidder] FreelancerDOM not loaded');
+    return;
+  }
+
   try {
+    try {
+      await FA.waitForProjectDetailsReady(90000);
+    } catch (e) {
+      console.warn('[FA bidder] waitForProjectDetailsReady', e);
+    }
+
     const description = scrapeDescription();
     const budgetMax = scrapeBudgetMax();
     const { draftText, bidAmount } = await postDraft(projectId, description, budgetMax);
@@ -168,7 +202,7 @@ function trySubmitBid(draftText, bidAmount) {
       },
       async () => {
         try {
-          trySubmitBid(draftText, bidAmount);
+          await trySubmitBid(draftText, bidAmount);
           await patchStatus(projectId, 'submitted', 'Bid form submitted from extension');
         } catch (e) {
           console.error('[FA bidder] submit', e);
