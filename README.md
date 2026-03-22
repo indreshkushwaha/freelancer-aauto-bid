@@ -7,6 +7,7 @@ Browser extension (Manifest **V2** background; works in **Firefox** and **Chrome
 - Node.js 20+
 - Chrome, Chromium, Firefox, or another WebExtensions browser
 - [Ollama](https://ollama.com/) running locally with your chosen models pulled
+- **Playwright scraper:** after `cd scraper && npm install`, run **`npx playwright install firefox`** once — downloads the Firefox build Playwright uses (separate from your system Firefox).
 
 ## Backend
 
@@ -55,7 +56,7 @@ A standalone process under [`scraper/`](scraper/) drives **Firefox** with **Play
 ```bash
 cd scraper
 npm install
-npx playwright install firefox
+npx playwright install firefox   # required once: installs Playwright’s Firefox binary (~100MB)
 ```
 
 **Run** (start the backend first: `cd backend && npm run start:dev`)
