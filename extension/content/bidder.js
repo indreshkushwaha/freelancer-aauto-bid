@@ -90,11 +90,15 @@ function showOverlay(draftText, bidAmount, onCancel, onCommit) {
 }
 
 async function patchStatus(projectId, stage, message) {
-  await fetch(`${API_BASE}/api/bids/project/${encodeURIComponent(projectId)}/status`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stage, message }),
-  });
+  try {
+    await fetch(`${API_BASE}/api/bids/project/${encodeURIComponent(projectId)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage, message }),
+    });
+  } catch (e) {
+    console.error('[FA bidder] patchStatus failed:', e);
+  }
 }
 
 async function postDraft(projectId, description, budgetMax) {
@@ -110,16 +114,15 @@ async function postDraft(projectId, description, budgetMax) {
   return res.json();
 }
 
-/**
- * Wait for bid form, fill fields with delays, then wait for Place Bid and click.
- */
 async function trySubmitBid(draftText, bidAmount) {
   const FA = window.FreelancerDOM;
   if (!FA) {
     throw new Error('FreelancerDOM not loaded');
   }
 
+  console.log('[FA bidder] Waiting for bid form...');
   await FA.waitForBidFormReady(90000);
+  console.log('[FA bidder] Bid form ready');
 
   const formRoot = FA.getBidFormRoot();
   const ta = FA.findProposalTextarea(formRoot);
@@ -131,8 +134,11 @@ async function trySubmitBid(draftText, bidAmount) {
   }
 
   if (ta) {
+    console.log('[FA bidder] Filling proposal textarea');
     FA.setNativeValue(ta, draftText);
     await FA.wait(250);
+  } else {
+    console.warn('[FA bidder] No textarea found');
   }
 
   if (amount) {
@@ -140,10 +146,14 @@ async function trySubmitBid(draftText, bidAmount) {
       amount.scrollIntoView({ block: 'center', behavior: 'instant' });
       await FA.wait(200);
     }
+    console.log('[FA bidder] Setting bid amount:', bidAmount);
     FA.setNativeValue(amount, String(bidAmount));
     await FA.wait(300);
+  } else {
+    console.warn('[FA bidder] No amount input found');
   }
 
+  console.log('[FA bidder] Waiting for Place Bid button...');
   await FA.waitForPlaceBidButtonReady(35000);
   const btn = FA.findPlaceBidButton(formRoot);
   if (!btn) {
@@ -155,17 +165,30 @@ async function trySubmitBid(draftText, bidAmount) {
     await FA.wait(250);
   }
   await FA.wait(200);
+  console.log('[FA bidder] Clicking Place Bid');
   btn.click();
   await FA.wait(500);
 }
 
 (async function main() {
-  const tabId = await getTabId();
-  if (tabId == null) {
+  console.log('[FA bidder] Started on', location.href);
+
+  if (!globalThis.FAExt) {
+    console.error('[FA bidder] FAExt not loaded');
     return;
   }
+
+  const tabId = await getTabId();
+  console.log('[FA bidder] Tab ID:', tabId);
+  if (tabId == null) {
+    console.warn('[FA bidder] Could not get tab ID');
+    return;
+  }
+
   const pending = await getPending(tabId);
+  console.log('[FA bidder] Pending data:', JSON.stringify(pending));
   if (!pending?.projectId) {
+    console.log('[FA bidder] No pending project for this tab, exiting');
     return;
   }
   const projectId = pending.projectId;
@@ -175,21 +198,23 @@ async function trySubmitBid(draftText, bidAmount) {
     console.error('[FA bidder] FreelancerDOM not loaded');
     return;
   }
-  if (!globalThis.FAExt) {
-    console.error('[FA bidder] FAExt not loaded');
-    return;
-  }
 
   try {
+    console.log('[FA bidder] Waiting for project details to load...');
     try {
       await FA.waitForProjectDetailsReady(90000);
+      console.log('[FA bidder] Project details ready');
     } catch (e) {
-      console.warn('[FA bidder] waitForProjectDetailsReady', e);
+      console.warn('[FA bidder] waitForProjectDetailsReady timed out:', e.message);
     }
 
     const description = scrapeDescription();
     const budgetMax = scrapeBudgetMax();
+    console.log('[FA bidder] Description length:', description.length, '| Budget max:', budgetMax);
+
+    console.log('[FA bidder] Requesting draft from backend for project:', projectId);
     const { draftText, bidAmount } = await postDraft(projectId, description, budgetMax);
+    console.log('[FA bidder] Got draft, length:', draftText?.length, '| Bid amount:', bidAmount);
 
     await patchStatus(projectId, 'pending_submit', 'Countdown before submit');
 
@@ -197,16 +222,19 @@ async function trySubmitBid(draftText, bidAmount) {
       draftText,
       bidAmount,
       async () => {
+        console.log('[FA bidder] User cancelled bid');
         await patchStatus(projectId, 'cancelled', 'User cancelled in overlay');
         await clearPending(tabId);
         void FAExt.sendMessage({ type: 'BID_CANCELLED', tabId });
       },
       async () => {
         try {
+          console.log('[FA bidder] Countdown finished, submitting bid...');
           await trySubmitBid(draftText, bidAmount);
           await patchStatus(projectId, 'submitted', 'Bid form submitted from extension');
+          console.log('[FA bidder] Bid submitted successfully');
         } catch (e) {
-          console.error('[FA bidder] submit', e);
+          console.error('[FA bidder] submit error:', e);
         } finally {
           await clearPending(tabId);
           void FAExt.sendMessage({ type: 'BID_DONE', tabId });
@@ -214,12 +242,10 @@ async function trySubmitBid(draftText, bidAmount) {
       },
     );
   } catch (e) {
-    console.error('[FA bidder]', e);
+    console.error('[FA bidder] Error:', e);
     try {
       await patchStatus(projectId, 'cancelled', String(e));
-    } catch (_) {
-      /* ignore */
-    }
+    } catch (_) {}
     await clearPending(tabId);
     void FAExt.sendMessage({ type: 'BID_ERROR', tabId, error: String(e) });
   }

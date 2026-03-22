@@ -12,9 +12,15 @@
     </p>
     <h1>Freelancer Auto-Bidder</h1>
     <p class="hint">
-      Enter skills (comma or newline). Ensure the Nest backend and Ollama are running on
+      Enter skills (comma or newline). Pick the <strong>same Freelancer domain</strong> you use in the browser
+      (<code>.com</code> vs <code>.in</code>). Ensure the Nest backend and Ollama are running on
       <code>localhost:3000</code> / <code>11434</code>.
     </p>
+    <label for="freelancerSite">Freelancer site</label>
+    <select id="freelancerSite" class="fa-select">
+      <option value="https://www.freelancer.in">freelancer.in</option>
+      <option value="https://www.freelancer.com" selected>freelancer.com</option>
+    </select>
     <label for="skills">Skills</label>
     <textarea id="skills" rows="5" placeholder="React&#10;Python&#10;SEO"></textarea>
     <div class="row">

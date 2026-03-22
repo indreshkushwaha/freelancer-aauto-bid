@@ -1,11 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Freelancer Auto-Bidder (Chrome MV3)",
-  "version": "0.1.0",
-  "description": "Optional: MV3 service worker build for Chromium. Default manifest.json is MV2 for Firefox + Chrome unpacked.",
-  "icons": {
-    "128": "icons/icon128.png"
-  },
+  "version": "0.2.0",
+  "description": "Optional: MV3 service worker build for Chromium.",
+  "icons": { "128": "icons/icon128.png" },
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "Freelancer Auto-Bidder"
@@ -13,22 +11,38 @@
   "permissions": ["tabs", "storage"],
   "host_permissions": [
     "https://www.freelancer.in/*",
+    "https://www.freelancer.com/*",
     "http://localhost:3000/*",
-    "http://127.0.0.1:3000/*"
+    "http://127.0.0.1:3000/*",
+    "http://localhost:11434/*",
+    "http://127.0.0.1:11434/*"
   ],
-  "background": {
-    "service_worker": "background/service_worker.js"
-  },
+  "background": { "service_worker": "background/service_worker.js" },
   "content_scripts": [
     {
-      "matches": ["https://www.freelancer.in/search/projects*"],
+      "matches": [
+        "https://www.freelancer.in/job-search/projects*",
+        "https://www.freelancer.in/job-search/projects/*",
+        "https://www.freelancer.in/search/projects*",
+        "https://www.freelancer.in/search/projects/*",
+        "https://www.freelancer.in/work/projects*",
+        "https://www.freelancer.in/work/projects/*",
+        "https://www.freelancer.com/job-search/projects*",
+        "https://www.freelancer.com/job-search/projects/*",
+        "https://www.freelancer.com/search/projects*",
+        "https://www.freelancer.com/search/projects/*",
+        "https://www.freelancer.com/work/projects*",
+        "https://www.freelancer.com/work/projects/*"
+      ],
       "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/scraper.js"],
       "run_at": "document_idle"
     },
     {
       "matches": [
         "https://www.freelancer.in/projects/*",
-        "https://www.freelancer.in/project/*"
+        "https://www.freelancer.in/project/*",
+        "https://www.freelancer.com/projects/*",
+        "https://www.freelancer.com/project/*"
       ],
       "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/bidder.js"],
       "run_at": "document_idle"

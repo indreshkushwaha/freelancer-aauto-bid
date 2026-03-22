@@ -1,6 +1,7 @@
 const API_BASE = 'http://localhost:3000';
 
 const skillsEl = document.getElementById('skills');
+const freelancerSiteEl = document.getElementById('freelancerSite');
 const startBtn = document.getElementById('start');
 const startStatus = document.getElementById('startStatus');
 const openDashboardBtn = document.getElementById('openDashboard');
@@ -62,6 +63,73 @@ function escapeAttr(s) {
   return escapeHtml(s).replace(/"/g, '&quot;');
 }
 
+const SITE_PREF_KEY = 'faFreelancerSiteBase';
+
+async function storageLocalGet(keys) {
+  const st = globalThis.FAExt?.root?.storage?.local;
+  if (!st || typeof st.get !== 'function') {
+    return {};
+  }
+  const maybe = st.get(keys);
+  if (maybe != null && typeof maybe.then === 'function') {
+    return maybe;
+  }
+  return new Promise((resolve) => {
+    try {
+      st.get(keys, resolve);
+    } catch (_) {
+      resolve({});
+    }
+  });
+}
+
+async function storageLocalSet(obj) {
+  const st = globalThis.FAExt?.root?.storage?.local;
+  if (!st || typeof st.set !== 'function') {
+    return;
+  }
+  const maybe = st.set(obj);
+  if (maybe != null && typeof maybe.then === 'function') {
+    await maybe;
+  } else {
+    await new Promise((resolve, reject) => {
+      try {
+        st.set(obj, () => {
+          const err = typeof chrome !== 'undefined' && chrome.runtime?.lastError;
+          if (err?.message) {
+            reject(new Error(err.message));
+          } else {
+            resolve();
+          }
+        });
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+}
+
+async function loadSitePreference() {
+  if (!freelancerSiteEl || !globalThis.FAExt) {
+    return;
+  }
+  try {
+    const data = await storageLocalGet([SITE_PREF_KEY]);
+    const v = data[SITE_PREF_KEY];
+    if (typeof v === 'string' && v) {
+      freelancerSiteEl.value = v;
+    }
+  } catch (_) {
+    /* ignore */
+  }
+}
+
+if (freelancerSiteEl) {
+  freelancerSiteEl.addEventListener('change', () => {
+    void storageLocalSet({ [SITE_PREF_KEY]: freelancerSiteEl.value });
+  });
+}
+
 async function openDetail(bidId) {
   try {
     const res = await fetch(`${API_BASE}/api/bids/detail/${encodeURIComponent(bidId)}`);
@@ -117,15 +185,24 @@ startBtn.addEventListener('click', async () => {
     return;
   }
   try {
+    const siteBase = freelancerSiteEl?.value || 'https://www.freelancer.com';
+    await storageLocalSet({ [SITE_PREF_KEY]: siteBase });
     const resp = await FAExt.sendMessage({
       type: 'START',
       skillsText: skillsEl.value,
+      siteBase,
     });
     if (resp && resp.ok === false) {
       startStatus.textContent = resp.error || 'Start failed';
       return;
     }
-    startStatus.textContent = `Opened ${resp?.count ?? 0} tab(s). Maps saved — scrapers can route.`;
+    const n = resp?.count ?? 0;
+    const parsed = resp?.skillsParsed;
+    const extra =
+      typeof parsed === 'number' && parsed > 0 && n === 0
+        ? ' If this stays 0, reload the extension (Firefox async message bug) or check the background console.'
+        : '';
+    startStatus.textContent = `Opened ${n} tab(s). Maps saved — scrapers can route.${extra}`;
     const auto = !autoDashboardEl || autoDashboardEl.checked;
     if (auto) {
       await openControlPanelTab();
@@ -137,3 +214,4 @@ startBtn.addEventListener('click', async () => {
 
 setInterval(refreshBids, 3000);
 refreshBids();
+void loadSitePreference();

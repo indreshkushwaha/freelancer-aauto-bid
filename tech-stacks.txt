@@ -1,0 +1,110 @@
+JavaScript
+TypeScript
+Python
+Java
+Kotlin
+Swift
+C#
+React
+Vue
+Svelte
+Angular
+Next.js
+Nuxt
+Remix
+Node.js
+Express
+NestJS
+FastAPI
+Django
+Flask
+Spring Boot
+PostgreSQL
+MySQL
+MongoDB
+Redis
+Elasticsearch
+GraphQL
+REST
+gRPC
+WebSockets
+React Native
+Flutter
+Docker
+Kubernetes
+Terraform
+Pulumi
+Ansible
+AWS
+GCP
+Azure
+Helm
+Jenkins
+GitHub Actions
+GitLab CI
+Argo CD
+Flux
+Prometheus
+Grafana
+Datadog
+ELK
+OpenSearch
+Jaeger
+OpenTelemetry
+Nginx
+Traefik
+Istio
+Linkerd
+Vault
+Linux
+Bash
+PyTorch
+TensorFlow
+Keras
+JAX
+scikit-learn
+NumPy
+Pandas
+Hugging Face
+LangChain
+LlamaIndex
+spaCy
+NLTK
+MLflow
+Weights & Biases
+Kubeflow
+SageMaker
+Vertex AI
+Pinecone
+Weaviate
+Qdrant
+Chroma
+pgvector
+XGBoost
+LightGBM
+OpenCV
+Kafka
+RabbitMQ
+Lambda
+Cloud Functions
+WhatsApp Business API
+Telegram Bot API
+Slack API
+Discord API
+Dialogflow
+Rasa
+Microsoft Bot Framework
+Amazon Lex
+Twilio
+n8n
+Zapier
+Make
+Webpack
+Vite
+Tailwind CSS
+Jest
+Vitest
+Cypress
+Playwright
+Pytest
+JUnit

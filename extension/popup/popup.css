@@ -26,6 +26,16 @@ body.fa-dashboard {
 .fa-banner--popup {
   margin-bottom: 10px;
 }
+.fa-select {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  font-size: 13px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
 .inline-check {
   display: flex;
   align-items: center;
@@ -94,6 +104,10 @@ th {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
+}
+.badge-info {
+  background: #cfe2ff;
+  color: #084298;
 }
 .badge-queued {
   background: #e0e0e0;
@@ -169,4 +183,57 @@ th {
 #modalTimeline {
   padding-left: 18px;
   font-size: 12px;
+}
+
+/* Health bar */
+.health-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  border: 1px solid #ccc;
+  background: #f8f9fa;
+}
+.health-bar-ok {
+  background: #d1e7dd;
+  border-color: #a3cfbb;
+  color: #0f5132;
+}
+.health-bar-warn {
+  background: #fff3cd;
+  border-color: #ffe69c;
+  color: #664d03;
+}
+.health-bar-fail {
+  background: #f8d7da;
+  border-color: #f1aeb5;
+  color: #58151c;
+}
+.health-checking {
+  background: #e7f1ff;
+  border-color: #b6d4fe;
+  color: #084298;
+}
+.health-sep {
+  color: #aaa;
+  font-weight: normal;
+}
+.health-item {
+  white-space: nowrap;
+}
+.health-ok {
+  color: #0f5132;
+}
+.health-ok::before {
+  content: "\2705 ";
+}
+.health-fail {
+  color: #842029;
+}
+.health-fail::before {
+  content: "\274C ";
 }

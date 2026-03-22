@@ -1,6 +1,6 @@
 # Freelancer Auto-Bidder
 
-Browser extension (Manifest **V2** background; works in **Firefox** and **Chrome** unpacked) + NestJS backend that opens one **Freelancer.in** search tab per skill, enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
+Browser extension (Manifest **V2** background; works in **Firefox** and **Chrome** unpacked) + NestJS backend that opens one **Freelancer** search tab per skill (**`.in`** or **`.com`** — choose in the popup/control panel), enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
 
 ## Prerequisites
 
@@ -46,6 +46,27 @@ CSV files are created automatically under `DATA_DIR` (default `../data` when run
 
 Saved page sources live in [`html_page/`](html_page/). `bid_submit_page.html` drives bid form selectors in [`extension/content/freelancer-dom.js`](extension/content/freelancer-dom.js). Save a search-results page as `html_page/bidlists.html` to tighten listing card selectors (see [`html_page/README.md`](html_page/README.md)).
 
+## Playwright scraper (recommended)
+
+A standalone process under [`scraper/`](scraper/) drives **Firefox** with **Playwright**, copies cookies from your real Firefox profile, and calls the same backend APIs as the extension. Run it from **`scraper/`**, not from `backend/` (the error `Cannot find module .../backend/src/index.ts` means you ran the command in the wrong folder).
+
+**One-time setup**
+
+```bash
+cd scraper
+npm install
+npx playwright install firefox
+```
+
+**Run** (start the backend first: `cd backend && npm run start:dev`)
+
+```bash
+cd scraper
+npx tsx src/index.ts --skills "React,Python,SEO" --headed
+```
+
+Use `--headless` for no window. Skills and URLs can also be set in `scraper/.env` (`SKILLS`, `FREELANCER_SITE`, `BACKEND_URL`). Persistent login data is stored under `scraper/browser-data/`.
+
 ## Extension
 
 The default **`extension/manifest.json`** is **Manifest V2** with **`background.scripts`** (no service worker), so **Firefox** and **Chrome** can both load the same folder/file.
@@ -66,18 +87,18 @@ Optional: if you specifically want a **Manifest V3 service worker** on Chromium 
 **Setup**
 
 1. Ensure the backend is running on `http://localhost:3000` (change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
-2. Log in to **freelancer.in** in the browser.
-3. Open the extension popup, enter skills (comma or newline), **Start**.
+2. Log in to **Freelancer** on the **same domain** you selected (**freelancer.in** or **freelancer.com**).
+3. Open the extension popup, choose **Freelancer site**, enter skills (comma or newline), **Start**.
 
 **Popup vs control panel:** The toolbar popup **always closes** when you click outside (browser behavior). Use **`dashboard/dashboard.html`** via **Open control panel tab** — it opens a **normal tab** that stays open, shows the same controls + bid table, and keeps working while you use Freelancer tabs. After **Start**, a control panel tab opens by default (uncheck *Open panel tab after Start* to skip).
 
-**Tabs not bidding:** A race where the scraper ran before skill→tab mappings were saved is fixed: **Start** now waits for storage, and **SCRAPE_DONE** retries mapping lookup. **Start** also **merges** new skills into existing maps so you can add tabs without wiping session.
+**Tabs not bidding / “Opened 0 tab(s)”:** Use the **Freelancer site** dropdown to match the TLD you browse (content scripts only run on hosts in `manifest.json`). **Start** returns a **Promise** from the background script so **Firefox** gets a real `{ count }` (async `sendResponse` often fails there). **Start** waits for storage, **SCRAPE_DONE** retries mapping lookup, and **Start** **merges** new skills into existing maps.
 
 After code changes, **reload** the add-on.
 
 ### Behaviour
 
-- Each skill opens `https://www.freelancer.in/search/projects?projectLanguages=en&q=<skill>`.
+- Each skill opens `<site>/search/projects?projectLanguages=en&q=<skill>` where `<site>` is **https://www.freelancer.in** or **https://www.freelancer.com** (your choice). After a bid, the tab returns to the **same** origin’s search URL for that skill.
 - The scraper **awaits** `document` load, then polls until `app-root` and listing cards (or empty-state text) appear — up to ~90s — before ingesting. If the page is empty or everything is duplicate, it reloads after ~30s. After new items are ingested, it also reloads after ~2 minutes to pick up fresh listings.
 - The background worker pulls `GET /api/queue/:skill/next`, navigates the tab, **waits for `tabs.onUpdated` `complete`**, then adds a short delay before the bidder runs.
 - The bidder **awaits** project description text, then after the countdown **awaits** `app-bid-form` + visible proposal textarea, fills with pauses, waits for **Place Bid**, scrolls into view, then clicks (selectors may need tuning if the site markup changes).

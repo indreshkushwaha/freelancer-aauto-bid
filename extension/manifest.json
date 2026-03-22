@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Freelancer Auto-Bidder",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Queue projects per skill tab, draft bids via local Ollama, and submit with undo.",
   "icons": {
     "128": "icons/icon128.png"
@@ -10,8 +10,11 @@
     "tabs",
     "storage",
     "https://www.freelancer.in/*",
+    "https://www.freelancer.com/*",
     "http://localhost:3000/*",
-    "http://127.0.0.1:3000/*"
+    "http://127.0.0.1:3000/*",
+    "http://localhost:11434/*",
+    "http://127.0.0.1:11434/*"
   ],
   "background": {
     "scripts": ["shared/ext-api.js", "background/service_worker.js"],
@@ -29,14 +32,29 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.freelancer.in/search/projects*"],
+      "matches": [
+        "https://www.freelancer.in/job-search/projects*",
+        "https://www.freelancer.in/job-search/projects/*",
+        "https://www.freelancer.in/search/projects*",
+        "https://www.freelancer.in/search/projects/*",
+        "https://www.freelancer.in/work/projects*",
+        "https://www.freelancer.in/work/projects/*",
+        "https://www.freelancer.com/job-search/projects*",
+        "https://www.freelancer.com/job-search/projects/*",
+        "https://www.freelancer.com/search/projects*",
+        "https://www.freelancer.com/search/projects/*",
+        "https://www.freelancer.com/work/projects*",
+        "https://www.freelancer.com/work/projects/*"
+      ],
       "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/scraper.js"],
       "run_at": "document_idle"
     },
     {
       "matches": [
         "https://www.freelancer.in/projects/*",
-        "https://www.freelancer.in/project/*"
+        "https://www.freelancer.in/project/*",
+        "https://www.freelancer.com/projects/*",
+        "https://www.freelancer.com/project/*"
       ],
       "js": ["shared/ext-api.js", "content/freelancer-dom.js", "content/bidder.js"],
       "run_at": "document_idle"

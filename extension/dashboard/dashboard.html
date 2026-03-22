@@ -11,10 +11,23 @@
       outside; use this tab to monitor bids and start runs without losing the UI.
     </p>
     <h1>Freelancer Auto-Bidder</h1>
+
+    <div id="healthBar" class="health-bar health-checking">
+      <span id="healthBackend" class="health-item">Backend: checking…</span>
+      <span class="health-sep">|</span>
+      <span id="healthOllama" class="health-item">Ollama: checking…</span>
+    </div>
+
     <p class="hint">
-      Enter skills (comma or newline). Ensure the Nest backend and Ollama are running on
-      <code>localhost:3000</code> / <code>11434</code>.
+      Enter skills (comma or newline). Pick the <strong>same Freelancer domain</strong> you use in the browser
+      (<code>.com</code> vs <code>.in</code>). Backend on
+      <code>localhost:3000</code>, Ollama on <code>11434</code>.
     </p>
+    <label for="freelancerSite">Freelancer site</label>
+    <select id="freelancerSite" class="fa-select">
+      <option value="https://www.freelancer.in">freelancer.in</option>
+      <option value="https://www.freelancer.com" selected>freelancer.com</option>
+    </select>
     <label for="skills">Skills</label>
     <textarea id="skills" rows="5" placeholder="React&#10;Python&#10;SEO"></textarea>
     <div class="row">
@@ -25,6 +38,29 @@
       <button id="openDashboard" type="button">Open another control panel tab</button>
       <label class="inline-check"><input type="checkbox" id="autoDashboard" checked /> Open panel tab after Start</label>
     </div>
+
+    <h2>Active Tabs <span id="tabCount" class="badge badge-info">0</span></h2>
+    <div class="row">
+      <button id="runDiag" type="button" style="font-size:.85em">Run Tab Diagnostics</button>
+      <span id="diagStatus" class="status"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="tabStatesTable">
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th>State</th>
+            <th>Detail</th>
+            <th>Scraped</th>
+            <th>Refreshes</th>
+            <th>Next Refresh</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <pre id="diagOutput" style="display:none;max-height:200px;overflow:auto;font-size:.75em;background:#1a1a2e;color:#e0e0e0;padding:8px;border-radius:4px;white-space:pre-wrap;word-break:break-all;margin:4px 0 12px;"></pre>
+
     <h2>Bids</h2>
     <div class="table-wrap">
       <table id="bids">
@@ -54,5 +90,6 @@
     </div>
     <script src="../shared/ext-api.js"></script>
     <script src="../popup/popup.js"></script>
+    <script src="dashboard-tabs.js"></script>
   </body>
 </html>

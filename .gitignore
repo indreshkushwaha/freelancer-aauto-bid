@@ -6,3 +6,5 @@ coverage/
 data/*.csv
 !data/.gitkeep
 backend/.env
+scraper/.env
+scraper/browser-data/
