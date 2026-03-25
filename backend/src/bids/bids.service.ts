@@ -41,10 +41,14 @@ export class BidsService {
       );
     }
     const bidAmount = Math.round(budgetMax * 0.8 * 100) / 100;
-    const prompt = `You are bidding on a freelance project. Write a concise, professional bid proposal (max 150 words).
+    const prompt = `You are a freelance developer bidding on a project. Write a natural, conversational proposal under 100 words.
+
+Avoid bullet points, markdown, or formal language. Write like you're texting a friend about work.
+
 Project: ${description}
-Your bid amount: $${bidAmount} (do not mention the exact amount in the text).
-Highlight relevant skills and a clear delivery plan.`;
+Budget: $${bidAmount}
+
+Warm, confident, specific. No generic copy-paste language.`;
     const draftText = (await this.ollama.generate(prompt)).trim();
     const now = new Date().toISOString();
     this.csv.updateRow(CSV_BIDS, 'projectId', projectId, {

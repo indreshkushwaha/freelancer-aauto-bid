@@ -5,6 +5,7 @@ import { EventsModule } from './events/events.module';
 import { OllamaModule } from './ollama/ollama.module';
 import { QueueModule } from './queue/queue.module';
 import { BidsModule } from './bids/bids.module';
+import { SkillsModule } from './skills/skills.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -18,6 +19,7 @@ import { AppController } from './app.controller';
     OllamaModule,
     QueueModule,
     BidsModule,
+    SkillsModule,
   ],
   controllers: [AppController],
 })

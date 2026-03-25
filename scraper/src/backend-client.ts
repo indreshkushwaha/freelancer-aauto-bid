@@ -98,3 +98,15 @@ export async function patchStatus(
     message,
   });
 }
+
+export interface ValidateSkillsResult {
+  ok: boolean;
+  missing: string[];
+  projectSkills: string[];
+}
+
+export async function validateProjectSkills(
+  skills: string[],
+): Promise<ValidateSkillsResult> {
+  return request<ValidateSkillsResult>('POST', '/api/skills/validate', { skills });
+}

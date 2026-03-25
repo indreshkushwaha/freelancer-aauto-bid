@@ -3,6 +3,18 @@ import { cfg } from './config.js';
 import * as backend from './backend-client.js';
 import * as log from './logger.js';
 
+/** Browser-only: collect skill tags from project page (matches Freelancer DOM). */
+const EXTRACT_PROJECT_SKILLS_FN = `(() => {
+  var els = document.querySelectorAll('[fltrackinglabel="ProjectSkillTag"]');
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < els.length; i++) {
+    var t = (els[i].textContent || '').trim().replace(/\\s+/g, ' ');
+    if (t && !seen[t]) { seen[t] = true; out.push(t); }
+  }
+  return out;
+})()`;
+
 /**
  * Navigate to a project page, extract the description, get a draft from
  * Ollama via the backend, fill the bid form, and submit.
@@ -28,6 +40,28 @@ export async function bidOnProject(
     log.warn(`[${skill}] Project description container not found`);
   }
   await page.waitForTimeout(2000);
+
+  // Skills whitelist: every tag on the project must exist in data/skills.txt (via backend)
+  const projectSkills = (await page.evaluate(EXTRACT_PROJECT_SKILLS_FN)) as string[];
+  try {
+    const validation = await backend.validateProjectSkills(projectSkills);
+    if (!validation.ok) {
+      const reason =
+        'Skill whitelist: not allowed — missing or unknown: ' +
+        validation.missing.join(', ');
+      log.warn(`[${skill}] Skip bid: ${reason}`);
+      await backend
+        .patchStatus(projectId, 'cancelled', reason.slice(0, 200))
+        .catch(() => {});
+      return false;
+    }
+  } catch (e) {
+    log.error(`[${skill}] Skills validation failed: ${(e as Error).message}`);
+    await backend
+      .patchStatus(projectId, 'cancelled', 'Skills validation request failed')
+      .catch(() => {});
+    return false;
+  }
 
   // Extract description from page (string-based to avoid tsx __name issue)
   const description = await page.evaluate(`(() => {

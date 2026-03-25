@@ -1,6 +1,8 @@
 # Freelancer Auto-Bidder
 
-Browser extension (Manifest **V2** background; works in **Firefox** and **Chrome** unpacked) + NestJS backend that opens one **Freelancer** search tab per skill (**`.in`** or **`.com`** — choose in the popup/control panel), enqueues projects into per-skill queues (CSV files under `data/`), drafts bids with **Ollama** (primary + comma-separated fallback models), and auto-submits after a **10-second** undo overlay. Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
+**NestJS backend** + either a **browser extension** (Firefox/Chrome, MV2) or the recommended **Playwright scraper** under [`scraper/`](scraper/). It opens one Freelancer search context per skill (**`.in`** or **`.com`**), enqueues projects into per-skill queues (CSVs under `data/`), drafts bids with **Ollama**, and submits bids (extension: **10-second** undo overlay; Playwright: terminal countdown). Bid amount is **80% of the scraped max budget** passed to the draft endpoint.
+
+**Skill whitelist:** Before drafting or submitting, **every** skill tag shown on the project page (“Skills Required”) must match a line in [`data/skills.txt`](data/skills.txt). Otherwise the bid is **skipped** and marked `cancelled`. See [Skill whitelist](#skill-whitelist) below.
 
 ## Prerequisites
 
@@ -20,7 +22,14 @@ npm run start:dev
 
 Server listens on `http://127.0.0.1:3000` (override with `BACKEND_PORT`).
 
-CSV files are created automatically under `DATA_DIR` (default `../data` when running from `backend/`).
+CSV files and `skills.txt` live under `DATA_DIR` (default `../data` when running from `backend/`).
+
+| File (under `DATA_DIR`) | Purpose |
+|-------------------------|---------|
+| `projects.csv` | Queued project URLs and metadata |
+| `bids.csv` | Bid state, draft text, amounts |
+| `bid_logs.csv` | Timeline / audit log |
+| `skills.txt` | **Whitelist** — one allowed skill name per line (see [Skill whitelist](#skill-whitelist)) |
 
 ### Environment
 
@@ -41,7 +50,21 @@ CSV files are created automatically under `DATA_DIR` (default `../data` when run
 - `GET /api/bids` — list (optional `?skill=&stage=`)
 - `GET /api/bids/detail/:bidId` — bid + project + timeline
 - `GET /api/events` — SSE stream of bid updates
-- `GET /health` — liveness
+- `GET /health` — liveness; includes Ollama check
+- `GET /api/skills/whitelist` — JSON `{ "skills": string[] }` — lines from `skills.txt` (after trimming; header lines removed)
+- `POST /api/skills/validate` — body `{ "skills": ["Python", "Linux"] }` → `{ "ok": boolean, "missing": string[], "projectSkills": string[] }`
+
+### Skill whitelist
+
+Projects on Freelancer list required skills as tags (`ProjectSkillTag` in the DOM). This project **only bids** when **all** of those tags are allowed:
+
+1. Edit **`data/skills.txt`** (same folder as the CSVs — `DATA_DIR` in `.env`). Put **one skill per line**, using names as close as possible to Freelancer’s tags (e.g. `Python`, `React.js`, `Node.js`).
+2. Matching is **case-insensitive**, whitespace is normalized, and **`.js`** may be omitted on either side (e.g. tag `React` can match a whitelist line `React.js`).
+3. Lines that are only section headers are ignored in the whitelist: `Skills Required`, `Must-Have Skills`, `SaaS Skills Required`.
+4. If **no** skill tags are found on the page, or **any** tag is not in the file, the run **does not call Ollama** and the bid row moves to **`cancelled`** with a short message.
+5. **Playwright scraper** and **extension bidder** both call `POST /api/skills/validate` after opening the project page. **Restart the backend** after changing `skills.txt` so it reloads the file on startup (or restart once after edits).
+
+To debug: `curl -s http://127.0.0.1:3000/api/skills/whitelist | head` or POST sample tags to `/api/skills/validate`.
 
 ## Reference HTML (selectors)
 
@@ -68,6 +91,8 @@ npx tsx src/index.ts --skills "React,Python,SEO" --headed
 
 Use `--headless` for no window. Skills and URLs can also be set in `scraper/.env` (`SKILLS`, `FREELANCER_SITE`, `BACKEND_URL`). Persistent login data is stored under `scraper/browser-data/`.
 
+**Skill whitelist:** After each project page loads, the scraper reads skill tags and calls the backend. If validation fails, it skips drafting and submitting for that project (same rules as [Skill whitelist](#skill-whitelist)).
+
 ## Extension
 
 The default **`extension/manifest.json`** is **Manifest V2** with **`background.scripts`** (no service worker), so **Firefox** and **Chrome** can both load the same folder/file.
@@ -87,7 +112,7 @@ Optional: if you specifically want a **Manifest V3 service worker** on Chromium 
 
 **Setup**
 
-1. Ensure the backend is running on `http://localhost:3000` (change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed).
+1. Ensure the backend is running on `http://localhost:3000` (change `API_BASE` in `background/service_worker.js`, `content/scraper.js`, `content/bidder.js`, and `popup/popup.js` if needed). Keep **`data/skills.txt`** up to date if you use the skill whitelist.
 2. Log in to **Freelancer** on the **same domain** you selected (**freelancer.in** or **freelancer.com**).
 3. Open the extension popup, choose **Freelancer site**, enter skills (comma or newline), **Start**.
 
@@ -99,10 +124,11 @@ After code changes, **reload** the add-on.
 
 ### Behaviour
 
-- Each skill opens `<site>/search/projects?projectLanguages=en&q=<skill>` where `<site>` is **https://www.freelancer.in** or **https://www.freelancer.com** (your choice). After a bid, the tab returns to the **same** origin’s search URL for that skill.
-- The scraper **awaits** `document` load, then polls until `app-root` and listing cards (or empty-state text) appear — up to ~90s — before ingesting. If the page is empty or everything is duplicate, it reloads after ~30s. After new items are ingested, it also reloads after ~2 minutes to pick up fresh listings.
+- Each skill opens the site’s **search/projects** URL for that query (see `background/service_worker.js`). After a bid, the tab returns to the **same** origin’s search URL for that skill.
+- The listing scraper polls until project cards (or empty-state text) appear before ingesting; timing depends on Freelancer’s layout (server-rendered vs SPA).
 - The background worker pulls `GET /api/queue/:skill/next`, navigates the tab, **waits for `tabs.onUpdated` `complete`**, then adds a short delay before the bidder runs.
-- The bidder **awaits** project description text, then after the countdown **awaits** `app-bid-form` + visible proposal textarea, fills with pauses, waits for **Place Bid**, scrolls into view, then clicks (selectors may need tuning if the site markup changes).
+- **Bidder:** After the project page loads, it collects skill tags and **`POST /api/skills/validate`**. If `ok` is false, it **cancels** the bid and signals completion so the next queue item can run — no draft and no form submit.
+- **Bidder (continue if allowed):** **awaits** project description, requests draft from backend, shows the countdown overlay, then **awaits** `app-bid-form` + proposal textarea, fills, waits for **Place Bid**, then clicks (selectors may need tuning if the site markup changes).
 
 ## Tests
 

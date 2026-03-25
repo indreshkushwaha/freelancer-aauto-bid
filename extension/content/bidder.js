@@ -43,6 +43,34 @@ function scrapeBudgetMax() {
   return Math.max(...nums);
 }
 
+/** Skill tags on project page (must match data/skills.txt via backend). */
+function scrapeProjectSkills() {
+  const els = document.querySelectorAll('[fltrackinglabel="ProjectSkillTag"]');
+  const seen = {};
+  const out = [];
+  els.forEach((el) => {
+    const t = (el.textContent || '').trim().replace(/\s+/g, ' ');
+    if (t && !seen[t]) {
+      seen[t] = true;
+      out.push(t);
+    }
+  });
+  return out;
+}
+
+async function validateSkillsWhitelist(tags) {
+  const res = await fetch(`${API_BASE}/api/skills/validate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ skills: tags }),
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(t || res.statusText);
+  }
+  return res.json();
+}
+
 function showOverlay(draftText, bidAmount, onCancel, onCommit) {
   const existing = document.getElementById('fa-overlay');
   if (existing) {
@@ -211,6 +239,27 @@ async function trySubmitBid(draftText, bidAmount) {
     const description = scrapeDescription();
     const budgetMax = scrapeBudgetMax();
     console.log('[FA bidder] Description length:', description.length, '| Budget max:', budgetMax);
+
+    const projectSkills = scrapeProjectSkills();
+    console.log('[FA bidder] Project skills on page:', projectSkills);
+    let validation;
+    try {
+      validation = await validateSkillsWhitelist(projectSkills);
+    } catch (e) {
+      console.error('[FA bidder] Skills validation request failed:', e);
+      await patchStatus(projectId, 'cancelled', 'Skills validation request failed');
+      await clearPending(tabId);
+      void FAExt.sendMessage({ type: 'BID_ERROR', tabId, error: String(e) });
+      return;
+    }
+    if (!validation.ok) {
+      const msg = 'Skills not in whitelist: ' + (validation.missing || []).join(', ');
+      console.warn('[FA bidder] Skip bid —', msg);
+      await patchStatus(projectId, 'cancelled', msg.slice(0, 200));
+      await clearPending(tabId);
+      void FAExt.sendMessage({ type: 'BID_DONE', tabId });
+      return;
+    }
 
     console.log('[FA bidder] Requesting draft from backend for project:', projectId);
     const { draftText, bidAmount } = await postDraft(projectId, description, budgetMax);

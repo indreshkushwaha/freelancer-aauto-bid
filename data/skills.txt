@@ -1,0 +1,322 @@
+PHP
+Website Design
+Graphic Design
+HTML
+Property Management
+Web Development
+Frontend Development
+API Development PHP
+Mobile App Development
+iPhone
+Android
+Stripe
+React Native
+Flutter
+Xcode
+Skills Required
+Python
+Web Scraping
+Software Architecture
+Business Analysis
+Data Mining
+Market Research
+Big Data Sales
+Data Visualization
+Data Analysis
+JavaScript
+Node.js
+AngularJS
+Vue.js
+API Development
+Web Application Web Security
+Azure
+ASP.NET
+Penetration Testing
+Cloud Security
+ASP.NET MVC
+.NET Core
+Risk Assessment
+API Testing
+SaaS Skills Required
+Game Development
+API
+Backend Development
+Database Management
+API Integration
+Project Management
+Technical Support
+Software Development
+Facebook API
+Documentation
+App Development
+Consulting
+App Design
+iOS Development
+App Store Optimization
+Signal Processing
+Automation
+Telegram API
+Bot Development
+Testing / QA
+Typescript
+Kotlin
+Expo
+PhoneGap
+Vibe Coding
+UX / User Experience
+UI / User Interface
+Figma
+.NET
+Mac OS
+WebOS
+Tizen SDK for Wearables
+React.js
+Java
+Android App Development
+Android SDK Java
+Mobile App Testing
+Mobile Development
+GitHub
+Android Studio
+CI/CD
+Linux
+Cloud Computing
+Amazon Web Services
+AI Chatbot Development
+AI Development
+iPad
+GPS
+MVP
+Security
+DevOps
+Network Security
+Microservices
+System Admin
+DNS
+Web Hosting
+VPS
+IMAP
+Dovecot
+Postfix
+NoSQL Couch & Mongo
+MySQL
+Bootstrap
+Full Stack Development
+Cloud Data
+Netlify
+Vercel
+Express JS
+REST API
+Large Language Model
+AI Text-to-text
+AI Chatbot
+AI Model Development
+WordPress
+Redis
+Website Optimization
+Cloudflare
+Nginx
+Docker
+Kubernetes
+Celery
+FastAPI
+Troubleshooting
+Salesforce.com
+Salesforce Commerce Cloud
+PostgreSQL
+SEO
+eCommerce
+Shopify
+WooCommerce
+Payment Gateway Integration
+Django
+Laravel
+HTML5
+Video Editing
+CSS
+NoSQL
+Relational Databases
+Process Automation
+Technical Documentation
+BigQuery
+GCP AI
+Data Processing
+SQL
+Database Administration
+Data Analytics
+Power BI
+AI Agents
+Agile Development
+Next.js
+Vercel heroku
+Excel
+Business Intelligence
+AI (Artificial Intelligence) HW/SW
+Data Architecture
+AI Consulting
+Objective C
+Swift
+App Publication
+docker
+Tailwind CSS
+Technical Writing
+Communications
+MERN
+jQuery / Prototype
+Strapi
+Database Development
+Analytics
+AI Chatbot SEO
+Digital Marketing
+Webflow
+Content Management System (CMS)
+Web Design
+
+Natural Language Processing
+AI Content Creation
+AI Writing
+Chatbot Integration
+AI Model Integration
+User Interface / IA
+Web API
+Web Application PHP
+OCR
+LangChain
+SaaS
+Machine Learning (ML)
+Data Integration
+GraphQL
+Generative AI
+Copywriting
+Content Creation
+Machine Learning Algorithms
+Voice Assistance Devices
+AI Text-to-speech
+n8n
+OpenAI
+AI Research
+Matlab and Mathematica
+Statistics
+Data Science
+Anomaly Detection
+Predictive Analytics
+Pandas
+Pine Script
+Trading
+Zoho
+Zoho CRM
+CAD/CAM
+C# Programming
+AutoCAD
+Inventory Management
+SQLite
+Magento
+User Experience Research
+Pattern Design
+Algorithm
+Financial Markets
+Financial Analysis
+Backtesting
+Git
+Golang
+RPA Development
+C Programming
+Financial Modeling
+Windows Desktop
+C++ Programming
+OpenClaw
+UML Design
+JavaFX
+Prolog
+Database Programming
+Chatbot
+Debugging
+Twilio
+Make.com
+Audio Processing
+Performance Tuning
+Automatic Speech Recognition
+Desktop App
+
+Gamification
+Shopify Templates
+Billing
+Payment Processing
+Ec2
+Angular
+JSON
+Visual Basic
+Google Sheets
+Statistical Analysis
+SPSS Statistics
+Zapier
+ChatGPT
+Gemini
+Grok
+CRM
+Google App Engine
+Instagram API
+XML
+Data Entry
+Customer Support
+Virtual Assistant
+Compliance
+Customer Service
+Time Management
+Account Management
+Administrative Support
+Office 365
+Workflow Consulting
+
+Ansible
+Microsoft 365 CoPilot
+Financial Research
+Finance
+Financial Forecasting
+Portfolio Management
+Scrapy
+Data Extraction
+BeautifulSoup
+Selenium
+Internet Marketing
+Link Building
+Facebook Marketing
+Google Analytics
+Social Media Marketing
+Search Engine Marketing
+Content Marketing
+Keyword Research
+Microsoft SQL Server
+Containerization
+WebSocket
+Windows Mobile
+Windows 8
+Software Engineering
+Desktop Application
+Apache
+Data Backup
+System Administration
+Telecommunications Engineering
+Network Engineering
+Network Monitoring
+Ubuntu
+Blockchain
+Ethereum
+Prototyping
+Solidity
+Smart Contracts
+Binance Smart Chain
+Solana
+Cryptocurrency
+Segment
+Computer Vision
+Deep Learning
+Sharepoint
+Network Administration
+Infrastructure Architecture
+Computer Security
+Internet Security
+LAMP
+Report Writing
+Virtualization
+Reverse Engineering
