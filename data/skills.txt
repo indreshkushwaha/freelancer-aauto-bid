@@ -13,7 +13,6 @@ Stripe
 React Native
 Flutter
 Xcode
-Skills Required
 Python
 Web Scraping
 Software Architecture
@@ -37,7 +36,7 @@ ASP.NET MVC
 .NET Core
 Risk Assessment
 API Testing
-SaaS Skills Required
+SaaS
 Game Development
 API
 Backend Development
@@ -73,7 +72,7 @@ Tizen SDK for Wearables
 React.js
 Java
 Android App Development
-Android SDK Java
+Android SDK
 Mobile App Testing
 Mobile Development
 GitHub
@@ -128,7 +127,6 @@ SEO
 eCommerce
 Shopify
 WooCommerce
-Payment Gateway Integration
 Django
 Laravel
 HTML5
@@ -142,13 +140,12 @@ BigQuery
 GCP AI
 Data Processing
 SQL
-Database Administration
 Data Analytics
 Power BI
 AI Agents
 Agile Development
 Next.js
-Vercel heroku
+heroku
 Excel
 Business Intelligence
 AI (Artificial Intelligence) HW/SW
@@ -166,12 +163,10 @@ jQuery / Prototype
 Strapi
 Database Development
 Analytics
-AI Chatbot SEO
 Digital Marketing
 Webflow
 Content Management System (CMS)
 Web Design
-
 Natural Language Processing
 AI Content Creation
 AI Writing
@@ -179,7 +174,7 @@ Chatbot Integration
 AI Model Integration
 User Interface / IA
 Web API
-Web Application PHP
+Web Application
 OCR
 LangChain
 SaaS
@@ -237,7 +232,6 @@ Audio Processing
 Performance Tuning
 Automatic Speech Recognition
 Desktop App
-
 Gamification
 Shopify Templates
 Billing
@@ -267,7 +261,6 @@ Account Management
 Administrative Support
 Office 365
 Workflow Consulting
-
 Ansible
 Microsoft 365 CoPilot
 Financial Research
@@ -288,7 +281,7 @@ Content Marketing
 Keyword Research
 Microsoft SQL Server
 Containerization
-WebSocket
+Web security
 Windows Mobile
 Windows 8
 Software Engineering

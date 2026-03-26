@@ -70,13 +70,14 @@ export class SkillsService implements OnModuleInit {
   }
 
   /**
-   * Every project-listed skill must match the whitelist (normalized / .js variants).
+   * At least 80% of project-listed skills must match the whitelist (normalized / .js variants).
    * Empty projectSkills → not ok (cannot verify).
    */
   validateProjectSkills(projectSkills: string[]): {
     ok: boolean;
     missing: string[];
     projectSkills: string[];
+    matchPercentage: number;
   } {
     const tags = projectSkills
       .map((s) => s.trim())
@@ -86,6 +87,7 @@ export class SkillsService implements OnModuleInit {
         ok: false,
         missing: ['(no skills found on project)'],
         projectSkills: [],
+        matchPercentage: 0,
       };
     }
     if (this.allowKeys.size === 0) {
@@ -93,16 +95,25 @@ export class SkillsService implements OnModuleInit {
         ok: false,
         missing: ['(whitelist file missing or empty)'],
         projectSkills: tags,
+        matchPercentage: 0,
       };
     }
     const missing: string[] = [];
+    let matchedCount = 0;
     for (const tag of tags) {
-      if (!this.tagAllowed(tag)) missing.push(tag);
+      if (this.tagAllowed(tag)) {
+        matchedCount++;
+      } else {
+        missing.push(tag);
+      }
     }
+    const matchPercentage = Math.round((matchedCount / tags.length) * 100);
+    const ok = matchPercentage >= 80;
     return {
-      ok: missing.length === 0,
+      ok,
       missing,
       projectSkills: tags,
+      matchPercentage,
     };
   }
 
