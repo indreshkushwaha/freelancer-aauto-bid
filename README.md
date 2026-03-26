@@ -54,6 +54,26 @@ CSV files and `skills.txt` live under `DATA_DIR` (default `../data` when running
 - `GET /api/skills/whitelist` — JSON `{ "skills": string[] }` — lines from `skills.txt` (after trimming; header lines removed)
 - `POST /api/skills/validate` — body `{ "skills": ["Python", "Linux"] }` → `{ "ok": boolean, "missing": string[], "projectSkills": string[] }`
 
+### Bid prompt format (improved)
+
+`POST /api/bids/project/:projectId/draft` now uses a stricter prompt template for higher-quality, project-specific proposals.
+
+- Starts with `Hello,`
+- Includes a clear understanding paragraph tailored to the project
+- Adds the exact heading `Here's what I can provide:` followed by exactly 3 `•` bullet deliverables
+- Adds a credibility paragraph (no fake claims)
+- Adds the exact heading `Just to clarify a few things:` followed by exactly 2 `•` clarifying questions
+- Includes the exact CTA line: `Please come to the chat box to discuss more about your project.`
+- Ends with exact sign-off:
+  - `Best regards`
+  - `Sudhi Ranjan`
+  - `https://sudhi.devroad.in/`
+
+Post-processing safeguards in [`backend/src/bids/bids.service.ts`](backend/src/bids/bids.service.ts) also enforce:
+- Placeholder cleanup (`[Your Name]`, `[My Name]`, `[Portfolio]`, `[Company Name]`, etc.)
+- Forced greeting/sign-off format
+- Portfolio URL and CTA line presence
+
 ### Skill whitelist
 
 Projects on Freelancer list required skills as tags (`ProjectSkillTag` in the DOM). This project **only bids** when **all** of those tags are allowed:
