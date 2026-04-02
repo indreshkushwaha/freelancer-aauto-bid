@@ -53,7 +53,7 @@ Sudhi Ranjan
 https://sudhi.devroad.in/
 
 Hard constraints:
-- 180-260 words total.
+- 150-200 words total.
 - No markdown headings, tables, code blocks, or numbered lists.
 - No placeholders: [Your Name], [My Name], [Portfolio], [Company Name], etc.
 - No AI disclosure.
@@ -64,7 +64,7 @@ Hard constraints:
     private readonly csv: CsvService,
     private readonly ollama: OllamaService,
     private readonly events: EventsService,
-  ) {}
+  ) { }
 
   private appendLog(bidId: string, stage: string, message?: string): void {
     const now = new Date().toISOString();
@@ -209,11 +209,11 @@ Write the final bid now.`;
       },
       project: project
         ? {
-            url: project.url,
-            title: project.title,
-            budgetMin: project.budgetMin ? parseFloat(project.budgetMin) : null,
-            budgetMax: project.budgetMax ? parseFloat(project.budgetMax) : null,
-          }
+          url: project.url,
+          title: project.title,
+          budgetMin: project.budgetMin ? parseFloat(project.budgetMin) : null,
+          budgetMax: project.budgetMax ? parseFloat(project.budgetMax) : null,
+        }
         : null,
       timeline: logs.map((l) => ({
         stage: l.stage,

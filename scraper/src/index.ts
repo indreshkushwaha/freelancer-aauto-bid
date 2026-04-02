@@ -6,10 +6,12 @@ import * as log from './logger.js';
 
 async function main(): Promise<void> {
   log.section('Freelancer Auto-Bidder (Playwright)');
-  log.info(`Site:    ${cfg.freelancerSite}`);
-  log.info(`Skills:  ${cfg.skills.join(', ')}`);
-  log.info(`Mode:    ${cfg.headless ? 'headless' : 'headed'}`);
-  log.info(`Backend: ${cfg.backendUrl}`);
+  log.info(`Site:     ${cfg.freelancerSite}`);
+  log.info(`Roles:    ${cfg.roles.join(', ')}`);
+  log.info(`Skills:   ${cfg.skills.join(', ')}`);
+  log.info(`Max Tabs: ${cfg.maxTabs}`);
+  log.info(`Mode:     ${cfg.headless ? 'headless' : 'headed'}`);
+  log.info(`Backend:  ${cfg.backendUrl}`);
   console.log('');
 
   // Check backend health

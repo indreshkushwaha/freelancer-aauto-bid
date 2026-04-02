@@ -1,0 +1,50 @@
+{
+  "General": [
+    "React",
+    "Node.js",
+    "JavaScript",
+    "TypeScript",
+    "HTML",
+    "CSS",
+    "PHP",
+    "WordPress",
+    "MySQL",
+    "MongoDB"
+  ],
+  "Aws/Devops": [
+    "docker",
+    "kubernetes",
+    "terraform",
+    "aws",
+    "ci/cd",
+    "linux",
+    "devops",
+    "cloud",
+    "ansible",
+    "jenkins"
+  ],
+  "AI/ML": [
+    "python",
+    "tensorflow",
+    "pytorch",
+    "nlp",
+    "machine learning",
+    "deep learning",
+    "data science",
+    "computer vision",
+    "chatgpt",
+    "openai"
+  ],
+  "Automation Specialist": [
+    "puppeteer",
+    "selenium",
+    "playwright",
+    "cypress",
+    "web scraping",
+    "automation",
+    "bot",
+    "scripting",
+    "rpa",
+    "testing"
+  ]
+}

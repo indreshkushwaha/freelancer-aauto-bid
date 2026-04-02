@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import { cfg } from './config.js';
+import type { RoleName } from './config.js';
 import * as backend from './backend-client.js';
 import * as log from './logger.js';
 
@@ -24,10 +25,13 @@ const EXTRACT_PROJECT_SKILLS_FN = `(() => {
 export async function bidOnProject(
   page: Page,
   project: backend.QueuedProject,
+  role?: RoleName,
 ): Promise<boolean> {
   const { id: projectId, url, title, budgetMax, skill } = project;
+  const activeRole = role || cfg.role;
 
   log.info(`[${skill}] Opening project: ${title.slice(0, 60)}`);
+  log.info(`[${skill}] Using role profile: ${activeRole}`);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
 
   // Wait for the project description to render (Angular SPA)
@@ -119,12 +123,12 @@ export async function bidOnProject(
   }
   await page.waitForTimeout(1500);
 
-  // Fill the bid form
-  const submitted = await fillAndSubmitBidForm(page, draftText, bidAmount, skill);
+  // Fill the bid form (now includes role selection)
+  const submitted = await fillAndSubmitBidForm(page, draftText, bidAmount, skill, activeRole);
 
   if (submitted) {
-    await backend.patchStatus(projectId, 'submitted', 'Bid submitted via Playwright').catch(() => {});
-    log.ok(`[${skill}] Bid submitted for: ${title.slice(0, 50)}`);
+    await backend.patchStatus(projectId, 'submitted', `Bid submitted via Playwright (profile: ${activeRole})`).catch(() => {});
+    log.ok(`[${skill}] Bid submitted for: ${title.slice(0, 50)} (profile: ${activeRole})`);
     return true;
   } else {
     await backend.patchStatus(projectId, 'cancelled', 'Form submission failed').catch(() => {});
@@ -138,9 +142,13 @@ async function fillAndSubmitBidForm(
   draftText: string,
   bidAmount: number,
   skill: string,
+  role: RoleName,
 ): Promise<boolean> {
   try {
-    // Find and fill the proposal textarea
+    // ── Step 1: Select the role profile from the "Select a profile" dropdown ──
+    await selectRoleProfile(page, role, skill);
+
+    // ── Step 2: Fill the proposal textarea ──
     const textarea = await page.$(
       '#descriptionTextArea, textarea[id*="description" i], textarea.TextArea, textarea',
     );
@@ -166,7 +174,7 @@ async function fillAndSubmitBidForm(
 
     await page.waitForTimeout(500);
 
-    // Find and fill the bid amount input
+    // ── Step 3: Fill the bid amount input ──
     const amountInput = await page.$(
       '#bidAmountInput, input[type="number"][placeholder*="bid amount" i], fl-input.BidFormInput-inputField input.NativeElement, input[type="number"]',
     );
@@ -191,7 +199,7 @@ async function fillAndSubmitBidForm(
 
     await page.waitForTimeout(500);
 
-    // Find and click the Place Bid button
+    // ── Step 4: Find and click the Place Bid button ──
     const placeBidBtn = await page.$(
       'fl-button[fltrackinglabel="PlaceBidButton"] button, button:has-text("Place Bid")',
     );
@@ -215,4 +223,72 @@ async function fillAndSubmitBidForm(
     log.error(`[${skill}] Form fill error: ${(e as Error).message}`);
     return false;
   }
+}
+
+/**
+ * Select the role profile from the "Select a profile" dropdown in the bid form.
+ *
+ * The Freelancer bid form has a <select> with class "NativeElement" inside the
+ * bid form section. The exact options are:
+ *   - General
+ *   - Aws/Devops
+ *   - AI/ML
+ *   - Automation Specialist
+ *
+ * We use selectOption({ label: role }) to match the visible text.
+ * If the exact label is not found, we fallback to "General".
+ */
+async function selectRoleProfile(page: Page, role: RoleName, skill: string): Promise<void> {
+  try {
+    // Primary selector: the <select> inside the bid form with the .NativeElement class
+    const selectEl = await page.$(
+      'app-bid-form select.NativeElement, app-bid-form fl-select select.NativeElement, form select.NativeElement',
+    );
+
+    if (selectEl) {
+      await selectEl.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+
+      // Try to select by visible label text first
+      try {
+        await selectEl.selectOption({ label: role });
+        log.ok(`[${skill}] Selected profile: "${role}"`);
+        return;
+      } catch {
+        log.warn(`[${skill}] Could not select by label "${role}", trying by value...`);
+      }
+
+      // Fallback: try selecting by value attribute
+      try {
+        await selectEl.selectOption({ value: role });
+        log.ok(`[${skill}] Selected profile by value: "${role}"`);
+        return;
+      } catch {
+        log.warn(`[${skill}] Could not select by value "${role}"`);
+      }
+
+      // Last resort: fallback to "General"
+      try {
+        await selectEl.selectOption({ label: 'General' });
+        log.warn(`[${skill}] Fell back to "General" profile`);
+      } catch {
+        log.warn(`[${skill}] Could not select any profile — proceeding with default`);
+      }
+
+      // Dispatch change event for Angular reactivity
+      await page.evaluate(`(() => {
+        var sel = document.querySelector('app-bid-form select.NativeElement, form select.NativeElement');
+        if (sel) {
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      })()`);
+    } else {
+      log.warn(`[${skill}] Profile dropdown not found — bidding with default profile`);
+    }
+  } catch (e) {
+    log.warn(`[${skill}] Profile selection error: ${(e as Error).message} — continuing with default`);
+  }
+
+  await page.waitForTimeout(300);
 }
