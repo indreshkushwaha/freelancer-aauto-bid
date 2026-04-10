@@ -6,7 +6,9 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "start:headed": "tsx src/index.ts --headed",
-    "start:headless": "tsx src/index.ts --headless"
+    "start:headless": "tsx src/index.ts --headless",
+    "ws:bidding": "tsx src/index.ts --headed",
+    "ws:log": "tsx src/websocket_logger.ts"
   },
   "dependencies": {
     "better-sqlite3": "^11.0.0",
