@@ -12,30 +12,34 @@ const FL_BASE = 'https://www.freelancer.com';
 interface WsProjectData {
   id?: number;
   title?: string;
-  description?: string;
-  budget?: {
-    min?: number;
-    max?: number;
-    currency?: string;
-  };
-  skills?: string[];
-  link?: string;
-  client?: {
-    username?: string;
-    id?: number;
-    rating?: number;
-    projects_completed?: number;
-    payment_verified?: boolean;
+  appended_descr?: string;
+  type?: string;
+  minbudget?: number;
+  maxbudget?: number;
+  currencyCode?: string;
+  linkUrl?: string;
+  seo_url?: string;
+  jobs_details?: Array<{ id: number; name: string; seo_url: string }>;
+  jobString?: string;
+  bid_stats?: { bid_count?: number };
+  bidperiod?: number;
+  userId?: number;
+  userName?: string;
+  client_status?: {
     email_verified?: boolean;
+    phone_verified?: boolean;
+    payment_verified?: boolean;
+    identity_verified?: boolean;
+    profile_complete?: boolean;
+    deposit_made?: boolean;
+    facebook_connected?: boolean;
+    linkedin_connected?: boolean;
+    freelancer_verified_user?: boolean;
   };
-  project_details?: {
-    type?: string;
-    bid_count?: number;
-    bid_period_days?: number;
-    status?: string;
-    featured?: boolean;
-    urgent?: boolean;
-  };
+  completedProjects?: number;
+  featured?: boolean;
+  urgent?: boolean;
+  NDA?: boolean;
 }
 
 interface WsNotificationFrame {
@@ -174,54 +178,64 @@ export async function startWsListener(ctx: BrowserContext): Promise<void> {
 
     ws.on('framereceived', (frame) => {
       if (typeof frame.payload !== 'string') return;
+      const text = frame.payload.trim();
 
-      const msg = parseFrame(frame.payload);
-      if (!msg) return;
+      // Skip SockJS control frames (open, heartbeat, close)
+      if (text === 'o' || text === 'h' || text === 'c') return;
 
-      // Classify and route — only act on 'project', discard everything else silently
-      const kind = classifyFrame(msg);
-      if (kind === 'ignored') return;
-      if (kind === 'unknown') return; // optionally: log.info(`[WS] Unknown type: ${msg.channel}/${msg.body?.type}`)
+      // SockJS data frame: a["<escaped-json-string>"]
+      if (!text.startsWith('a[')) return;
 
-      const data = msg.body.data;
-      if (!data?.link) return;
+      let msg: { channel?: string; body?: { type?: string; data?: WsProjectData } };
+      try {
+        const outerArr = JSON.parse(text.slice(1)) as string[];
+        msg = JSON.parse(outerArr[0]);
+      } catch {
+        return; // malformed — skip silently
+      }
 
-      // Full project URL: freelancer.com + relative link path
-      const fullUrl    = `${FL_BASE}${data.link}`;
-      const skill      = pickSkill(data.skills ?? []);
+      // Only act on projectSearchActive — same filter as websocket_logger.ts
+      if (msg?.body?.type !== 'projectSearchActive') return;
 
-      // Print a visually distinct banner — impossible to miss in the terminal
+      const data = msg.body?.data;
+      if (!data?.linkUrl) return;
+
+      // Full project URL: freelancer.com + relative linkUrl path
+      const fullUrl = `${FL_BASE}${data.linkUrl}`;
+      // Skills come from jobs_details[].name in the real payload
+      const skills  = (data.jobs_details ?? []).map(j => j.name);
+      const skill   = pickSkill(skills);
+
+      // Print a visually distinct banner
       log.newProject({
         title:           data.title ?? '(untitled)',
         url:             fullUrl,
-        budgetMin:       data.budget?.min,
-        budgetMax:       data.budget?.max,
-        currency:        data.budget?.currency,
-        skills:          data.skills ?? [],
+        budgetMin:       data.minbudget,
+        budgetMax:       data.maxbudget,
+        currency:        data.currencyCode,
+        skills,
         mappedSkill:     skill,
-        bidCount:        msg.body.data.project_details?.bid_count,
-        type:            msg.body.data.project_details?.type,
-        clientRating:    msg.body.data.client?.rating,
-        paymentVerified: msg.body.data.client?.payment_verified,
+        bidCount:        data.bid_stats?.bid_count,
+        type:            data.type,
+        paymentVerified: data.client_status?.payment_verified,
       });
 
-
-      // Inject into the backend queue — the existing bidding workers will pick it up
+      // Inject into the backend queue — bidding workers pick it up
       backend.ingest(skill, [{
         url:       fullUrl,
         title:     data.title ?? '(untitled)',
-        budgetMin: data.budget?.min,
-        budgetMax: data.budget?.max,
+        budgetMin: data.minbudget,
+        budgetMax: data.maxbudget,
       }])
         .then(result => log.ok(`[WS] ✅ Queued (${result.newCount} new / ${result.totalSent} sent)`))
         .catch(e  => log.error(`[WS] ❌ Ingest failed: ${(e as Error).message}`));
     });
 
     ws.on('close', () => {
-      log.warn('[WS] 🔴 Socket closed — reconnecting in 5s...');
+      // Silent reconnect
       setTimeout(() => {
         page.goto(`${cfg.freelancerSite}/dashboard`, { waitUntil: 'domcontentloaded' })
-          .catch(e => log.warn('[WS] Reconnect navigation failed: ' + (e as Error).message));
+          .catch(() => {});
       }, 5_000);
     });
 
@@ -230,11 +244,9 @@ export async function startWsListener(ctx: BrowserContext): Promise<void> {
     });
   });
 
-  // Navigate to dashboard — this triggers Freelancer to open the notification WS connection.
   try {
     await page.goto(`${cfg.freelancerSite}/dashboard`, { waitUntil: 'domcontentloaded' });
-    log.ok('[WS] Listener active — monitoring for new projects');
-  } catch (e) {
-    log.warn('[WS] Initial navigation failed: ' + (e as Error).message);
+  } catch {
+    // silent
   }
 }

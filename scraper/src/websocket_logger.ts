@@ -34,16 +34,32 @@ async function main() {
         
         console.log(`[WebSocket] 🔵 Actively tracing traffic for: ${wsUrl}`);
 
-        // Requirement 2: Log all incoming (server -> client) messages
+        // Only log incoming frames that have a body.type (real project/notification events)
         ws.on('framereceived', (frame) => {
-            const payload = frame.payload;
-            // Differentiating between text (JSON strings) and binary data
-            if (typeof payload === 'string') {
-                console.log(`[SERVER ➡️ CLIENT] (${wsUrl}):\n  ${payload}`);
-            } else {
-                console.log(`[SERVER ➡️ CLIENT] (${wsUrl}):\n  [Binary Data] ${payload.byteLength} bytes`);
+            if (typeof frame.payload !== 'string') return;
+            const text = frame.payload.trim();
+
+            // Skip SockJS control frames silently (open, heartbeat, close)
+            if (text === 'o' || text === 'h' || text === 'c') return;
+
+            // SockJS data frame: a["<escaped-json-string>"]
+            // Step 1: strip the leading 'a' → parse outer array → get the inner JSON string
+            // Step 2: parse the inner JSON string → get the notification object
+            if (text.startsWith('a[')) {
+                try {
+                    const outerArr = JSON.parse(text.slice(1)) as string[]; // e.g. ["{"channel":...}"]
+                    const msg = JSON.parse(outerArr[0]) as { channel?: string; body?: { type?: string } };
+
+                    // Only print if body.type is present (filters out auth/onlineoffline/heartbeat noise)
+                    if (msg?.body?.type === "projectSearchActive") {
+                        console.log(`[SERVER ➡️ CLIENT] (${wsUrl}):\n${JSON.stringify(msg, null, 2)}`);
+                    }
+                } catch {
+                    // malformed frame — skip silently
+                }
             }
         });
+
 
         // Requirement 3: Log all outgoing (client -> server) messages
         ws.on('framesent', (frame) => {

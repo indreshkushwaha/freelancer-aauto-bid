@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "tsx src/index.ts",
-    "start:headed": "tsx src/index.ts --headed",
+    "start":          "tsx src/index.ts",
+    "start:headed":   "tsx src/index.ts --headed",
     "start:headless": "tsx src/index.ts --headless",
-    "ws:bidding": "tsx src/index.ts --headed",
-    "ws:log": "tsx src/websocket_logger.ts"
+    "ws:listen":      "tsx src/ws-start.ts",
+    "ws:listen:headed": "tsx src/ws-start.ts --headed"
   },
   "dependencies": {
     "better-sqlite3": "^11.0.0",

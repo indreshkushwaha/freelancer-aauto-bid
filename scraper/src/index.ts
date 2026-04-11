@@ -1,7 +1,6 @@
 import { cfg } from './config.js';
 import { launchBrowser, closeBrowser } from './browser.js';
 import { startAll, stopAll } from './tab-manager.js';
-import { startWsListener } from './ws-listener.js';
 import * as backend from './backend-client.js';
 import * as log from './logger.js';
 
@@ -30,9 +29,6 @@ async function main(): Promise<void> {
 
   // Launch browser and validate login
   const ctx = await launchBrowser();
-
-  // Start real-time WebSocket listener (background — does not block bidding loops)
-  void startWsListener(ctx);
 
   // Handle graceful shutdown
   let shuttingDown = false;
