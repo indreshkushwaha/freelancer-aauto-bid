@@ -21,12 +21,17 @@ const activeTabs: SkillTab[] = [];
 const completedTabs: SkillTab[] = [];
 let running = false;
 
+let currentMode: 'full' | 'ws-only' = 'full';
+
 /**
  * Create skill loops with a concurrency limit of cfg.maxTabs (default 3).
  * Skills are queued and processed as slots become available.
+ * 
+ * @param mode 'full' (scrape + bid) or 'ws-only' (consume queue + bid, no scraping)
  */
-export async function startAll(ctx: BrowserContext): Promise<void> {
+export async function startAll(ctx: BrowserContext, mode: 'full' | 'ws-only' = 'full'): Promise<void> {
   running = true;
+  currentMode = mode;
 
   const allSkills = [...cfg.skills];
   const maxConcurrent = Math.min(cfg.maxTabs, allSkills.length);
@@ -38,18 +43,27 @@ export async function startAll(ctx: BrowserContext): Promise<void> {
 
   // Queue-based concurrency: run up to maxConcurrent tabs at a time
   const queue = [...allSkills];
-  const existingPages = ctx.pages();
+  
+  // Protect the WS listener's background tab from being reused or closed by workers
+  const safePages = ctx.pages().filter(p => {
+    try {
+      return !p.url().includes('dashboard');
+    } catch {
+      return true;
+    }
+  });
+
   const workers: Promise<void>[] = [];
 
   for (let i = 0; i < maxConcurrent; i++) {
-    // Reuse existing pages for the first workers to avoid killing the persistent context
-    const reusePage = existingPages[i] || null;
+    // Reuse existing safe pages for the first workers to avoid killing the persistent context
+    const reusePage = safePages[i] || null;
     workers.push(workerLoop(ctx, queue, i, reusePage));
   }
 
-  // Close any excess default pages (but only AFTER workers have claimed theirs)
-  for (let i = maxConcurrent; i < existingPages.length; i++) {
-    await existingPages[i].close().catch(() => {});
+  // Close any excess empty default pages (after workers have claimed theirs)
+  for (let i = maxConcurrent; i < safePages.length; i++) {
+    await safePages[i].close().catch(() => {});
   }
 
   await Promise.allSettled(workers);
@@ -65,15 +79,13 @@ async function workerLoop(
   workerId: number,
   reusePage: Page | null = null,
 ): Promise<void> {
-  let isFirstIteration = true;
+  // Workers reuse a single page for their entire lifecycle to rapidly sweep across skills
+  const page = reusePage || await ctx.newPage();
 
   while (running && queue.length > 0) {
     const skill = queue.shift()!;
     const role = getRoleForSkill(skill);
 
-    // Reuse existing page on first iteration, create new ones after
-    const page = (isFirstIteration && reusePage) ? reusePage : await ctx.newPage();
-    isFirstIteration = false;
     const tab: SkillTab = {
       skill,
       role,
@@ -84,7 +96,7 @@ async function workerLoop(
       detail: `Worker ${workerId + 1} starting...`,
     };
     activeTabs.push(tab);
-    printStatus();
+    if (currentMode === 'full') printStatus();
 
     try {
       await skillLoop(tab);
@@ -94,15 +106,18 @@ async function workerLoop(
       log.error(`[${tab.skill}] Worker ${workerId + 1} fatal error: ${(e as Error).message}`);
     }
 
-    // Clean up: close page, move tab to completed
-    await page.close().catch(() => {});
+    // Clean up: move tab to completed temporarily, put skill back in queue for infinite rotation
     const idx = activeTabs.indexOf(tab);
     if (idx !== -1) activeTabs.splice(idx, 1);
 
-    tab.state = 'completed';
-    completedTabs.push(tab);
-    printStatus();
+    queue.push(skill); // Re-queue skill for infinite round-robin
+
+    // Brief safety sleep before hitting the next skill to prevent CPU burn on fast empty checks
+    if (currentMode === 'ws-only') await sleep(250); 
   }
+
+  // Cleanup tab on shutdown
+  await page.close().catch(() => {});
 }
 
 export function stopAll(): void {
@@ -127,17 +142,21 @@ export function getTabStatuses(): TabStatus[] {
  * 3. When queue is empty, wait and re-scrape
  */
 async function skillLoop(tab: SkillTab): Promise<void> {
-  while (running) {
-    try {
-      // Phase 1: Scrape search results
-      tab.state = 'scraping';
-      tab.detail = 'Scraping search page...';
-      printStatus();
+  try {
+    // Phase 1: Scrape search results (ONLY in 'full' mode)
+      if (currentMode === 'full') {
+        tab.state = 'scraping';
+        tab.detail = 'Scraping search page...';
+        printStatus();
 
-      const newCount = await scrapeAndIngest(tab.page, tab.skill);
-      tab.scraped += newCount;
-      tab.detail = `Scraped ${newCount} new projects`;
-      printStatus();
+        const newCount = await scrapeAndIngest(tab.page, tab.skill);
+        tab.scraped += newCount;
+        tab.detail = `Scraped ${newCount} new projects`;
+        printStatus();
+      } else {
+      tab.state = 'waiting (ws)';
+      tab.detail = 'Checking incoming WS projects...';
+    }
 
       // Phase 2: Drain the queue (bid on projects one by one)
       tab.state = 'draining';
@@ -148,18 +167,23 @@ async function skillLoop(tab: SkillTab): Promise<void> {
         printStatus();
 
         const project = await backend.getNext(tab.skill);
-        if (!project) {
+      if (!project) {
+        if (currentMode === 'full') {
           consecutiveEmpty++;
           if (consecutiveEmpty >= 2) {
             tab.detail = 'Queue empty';
-            break;
+            break; // breaks inner queue loop -> goes to Phase 3 sleep -> rescrape
           }
           tab.detail = 'Queue empty, rechecking...';
           printStatus();
           await sleep(5000);
           continue;
+        } else {
+          // In ws-only mode, queue empty -> instantly break so we can sweep the next skill
+          break;
         }
-        consecutiveEmpty = 0;
+      }
+      consecutiveEmpty = 0;
 
         tab.state = 'bidding';
         tab.detail = `Bidding: ${project.title.slice(0, 50)}`;
@@ -169,19 +193,28 @@ async function skillLoop(tab: SkillTab): Promise<void> {
         if (success) tab.bids++;
 
         tab.detail = success ? 'Bid submitted' : 'Bid failed';
-        printStatus();
+        
+        // In WS mode, append log linearly instead of screen clearing UI
+        if (currentMode === 'ws-only') {
+          if (success) log.ok(`[${tab.skill}] ✅ Bid submitted: ${project.title}`);
+          else log.error(`[${tab.skill}] ❌ Bid failed: ${project.title}`);
+        } else {
+          printStatus();
+        }
 
         // Delay between bids to avoid rate limiting
         await sleep(cfg.bidDelayMs);
       }
 
-      // Phase 3: Wait before re-scraping
-      tab.state = 'waiting';
-      const waitSec = Math.round(cfg.scrapeIntervalMs / 1000);
-      tab.detail = `Next scrape in ${waitSec}s`;
-      printStatus();
-
-      await sleep(cfg.scrapeIntervalMs);
+      // Phase 3: Wait before re-scraping (ONLY in full mode)
+      if (currentMode === 'full') {
+        tab.state = 'waiting';
+        const waitSec = Math.round(cfg.scrapeIntervalMs / 1000);
+        tab.detail = `Next scrape in ${waitSec}s`;
+        printStatus();
+  
+        await sleep(cfg.scrapeIntervalMs);
+      }
 
     } catch (e) {
       tab.state = 'error';
@@ -189,9 +222,8 @@ async function skillLoop(tab: SkillTab): Promise<void> {
       log.error(`[${tab.skill}] Loop error: ${(e as Error).message}`);
       printStatus();
 
-      // Back off on error
-      await sleep(30_000);
-    }
+    // Back off on error
+    await sleep(30_000);
   }
 
   tab.state = 'stopped';
@@ -199,6 +231,10 @@ async function skillLoop(tab: SkillTab): Promise<void> {
 }
 
 function printStatus(): void {
+  // If we are in WS-only mode, we do NOT use the terminal clearing table UI.
+  // We want to keep the terminal linear so WS log banners are not erased.
+  if (currentMode === 'ws-only') return;
+
   // Clear previous output and reprint
   const statuses = getTabStatuses();
   process.stdout.write('\x1b[2J\x1b[H'); // clear screen

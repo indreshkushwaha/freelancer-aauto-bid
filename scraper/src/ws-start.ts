@@ -1,5 +1,6 @@
 import { launchBrowser, closeBrowser } from './browser.js';
 import { startWsListener } from './ws-listener.js';
+import { startAll, stopAll } from './tab-manager.js';
 import * as backend from './backend-client.js';
 import * as log from './logger.js';
 
@@ -25,6 +26,7 @@ async function main(): Promise<void> {
     shuttingDown = true;
     console.log('');
     log.info('[WS] Shutting down...');
+    stopAll();
     await closeBrowser();
     log.ok('[WS] Done');
     process.exit(0);
@@ -37,12 +39,15 @@ async function main(): Promise<void> {
     log.error('[WS] Unhandled: ' + String(err));
   });
 
-  // Start the WS listener — this is all this process does
+  // Start the WS listener (captures new projects -> pushes to backend queue)
   await startWsListener(ctx);
 
-  // Keep the process alive; WS events drive everything from here
-  log.info('[WS] Waiting for real-time project notifications... (Ctrl+C to stop)');
-  await new Promise<void>(() => { /* runs until SIGINT */ });
+  // Start the Bidding Workers in WS-Only mode (consumes from queue -> places bids)
+  log.info('[WS] Starting bidding workers in WS-only mode (scraping disabled)...');
+  await startAll(ctx, 'ws-only');
+
+  // Keep alive until stopped
+  await shutdown();
 }
 
 main().catch((e) => {
